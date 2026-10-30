@@ -1,12 +1,12 @@
 package pk1;
 
-public class manager {
+public class Manager {
 
     private int id;
     private String name;
     private String email;
 
-    public manager(int id, String name, String email) {
+    public Manager(int id, String name, String email) {
         this.id = id;
         this.name = name;
         this.email = email;
