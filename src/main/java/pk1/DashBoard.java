@@ -4,42 +4,45 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
+import javafx.scene.paint.Color;
+
+import java.io.InputStream;
 
 public class DashBoard {
 
     private static final String GREEN = "#3b302a";
-    private static final String DARK_GREEN = "#3b302a";
-    private static final String CREAM = "#d6ccc2";
-    private static final String WHITE = "#eae0d5";
+    private static final String CREAM = "#f2e9df";
+    private static final String WHITE = "#fff8f0";
     private static final String TEXT = "#2c221e";
     private static final String MUTED = "#6e615b";
-    private static final String BORDER = "#b5a89e";
+    private static final String BORDER = "#d6c8ba";
 
     private VBox content;
+    private Button homeButton;
+    private Button restaurantsButton;
 
     public void showDashboard(Stage stage) {
 
         BorderPane root = new BorderPane();
         root.setStyle("-fx-background-color: " + CREAM + ";");
 
-        // TOP BAR
         HBox topBar = createTopBar();
-
-        // SIDE MENU
         VBox sidebar = createSidebar(stage);
 
-        // MAIN CONTENT
-        content = new VBox(25);
+        content = new VBox(22);
         content.setPadding(new Insets(25));
         content.setStyle("-fx-background-color: " + CREAM + ";");
 
         content.getChildren().addAll(
                 createBanner(),
-                createRestaurantsSection(),
-                createMealsSection()
+                createCategoriesSection(),
+                createPopularSection()
         );
 
         ScrollPane scrollPane = new ScrollPane(content);
@@ -54,15 +57,44 @@ public class DashBoard {
         root.setLeft(sidebar);
         root.setCenter(scrollPane);
 
-        Scene scene = new Scene(root, 1100, 700);
+        Scene scene = new Scene(root, 1200, 750);
 
-        stage.setTitle("Smart Food Delivery - Customer Dashboard");
-        stage.setMinWidth(900);
-        stage.setMinHeight(600);
+        stage.setTitle("Smart Food Delivery");
+        stage.setMinWidth(950);
+        stage.setMinHeight(650);
         stage.setScene(scene);
         stage.show();
         stage.centerOnScreen();
+    }
 
+    // ================= IMAGE =================
+
+    private ImageView createImage(String fileName,
+                                  double width,
+                                  double height) {
+
+        InputStream stream =
+                getClass().getResourceAsStream("/" + fileName);
+
+        if (stream == null) {
+            System.out.println("Image not found: " + fileName);
+            return new ImageView();
+        }
+
+        Image image = new Image(stream);
+
+        ImageView imageView = new ImageView(image);
+        imageView.setFitWidth(width);
+        imageView.setFitHeight(height);
+        imageView.setPreserveRatio(false);
+        imageView.setSmooth(true);
+
+        Rectangle clip = new Rectangle(width, height);
+        clip.setArcWidth(18);
+        clip.setArcHeight(18);
+        imageView.setClip(clip);
+
+        return imageView;
     }
 
     // ================= TOP BAR =================
@@ -71,142 +103,110 @@ public class DashBoard {
 
         HBox topBar = new HBox(20);
         topBar.setAlignment(Pos.CENTER_LEFT);
-        topBar.setPadding(new Insets(15, 30, 15, 30));
+        topBar.setPadding(new Insets(12, 30, 12, 30));
         topBar.setStyle(
                 "-fx-background-color: " + CREAM + ";" +
-                        "-fx-border-color: transparent transparent " + BORDER + " transparent;"
+                        "-fx-border-color: transparent transparent " +
+                        BORDER + " transparent;"
         );
 
         Label logo = new Label("♨");
         logo.setStyle(
-                "-fx-font-size: 38px;" +
+                "-fx-font-size: 35px;" +
                         "-fx-text-fill: " + GREEN + ";"
         );
-
-        VBox brand = new VBox(2);
 
         Label brandName = new Label("Smart Food Delivery");
         brandName.setStyle(
                 "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 23px;" +
+                        "-fx-font-size: 22px;" +
                         "-fx-font-weight: bold;" +
                         "-fx-text-fill: " + GREEN + ";"
         );
 
-        Label slogan = new Label("Good Food. Closer to You.");
-        slogan.setStyle(
-                "-fx-font-size: 12px;" +
-                        "-fx-text-fill: " + MUTED + ";"
-        );
-
-        brand.getChildren().addAll(brandName, slogan);
-
-        HBox logoBox = new HBox(12, logo, brand);
+        HBox logoBox = new HBox(12, logo, brandName);
         logoBox.setAlignment(Pos.CENTER_LEFT);
-        logoBox.setMinWidth(330);
+        logoBox.setMinWidth(350);
 
-        TextField search = new TextField();
-        search.setPromptText("⌕   Search for restaurants or meals...");
-        search.setPrefHeight(43);
-        search.setMaxWidth(480);
-        search.setStyle(
-                "-fx-background-color: #EFEBE1;" +
-                        "-fx-background-radius: 25px;" +
-                        "-fx-border-radius: 25px;" +
-                        "-fx-border-color: transparent;" +
-                        "-fx-padding: 0 18px;" +
-                        "-fx-font-size: 13px;"
-        );
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox.setHgrow(search, Priority.ALWAYS);
+        Label notification = new Label("♧");
+        notification.setStyle("-fx-font-size: 23px; -fx-text-fill: " + GREEN + ";");
 
-        Label location = new Label("⌖  Jenin  ▾");
-        location.setStyle(
-                "-fx-font-size: 14px;" +
-                        "-fx-text-fill: " + TEXT + ";"
-        );
-
-        Button profile = new Button("♙  ▾");
+        Button profile = new Button("♙   Hello,\n      Customer ⌄");
         profile.setStyle(
-                "-fx-background-color: " + GREEN + ";" +
-                        "-fx-text-fill: white;" +
-                        "-fx-background-radius: 25px;" +
-                        "-fx-font-size: 17px;" +
+                "-fx-background-color: transparent;" +
+                        "-fx-text-fill: " + TEXT + ";" +
+                        "-fx-font-size: 13px;" +
                         "-fx-cursor: hand;"
         );
 
         topBar.getChildren().addAll(
-                logoBox, search, location, profile
+                logoBox, spacer, notification, profile
         );
 
         return topBar;
     }
 
-    // ================= SIDE BAR =================
+    // ================= SIDEBAR =================
 
     private VBox createSidebar(Stage stage) {
 
         VBox sidebar = new VBox(12);
-        sidebar.setPadding(new Insets(25, 15, 25, 15));
-        sidebar.setPrefWidth(225);
-        sidebar.setStyle(
-                "-fx-background-color: #F3F0E8;" +
-                        "-fx-border-color: transparent " + BORDER + " transparent transparent;"
-        );
+        sidebar.setPadding(new Insets(35, 13, 20, 13));
+        sidebar.setPrefWidth(205);
+        sidebar.setStyle("-fx-background-color: " + GREEN + ";");
 
-        Button home = createMenuButton("⌂", "Home", true);
-        Button restaurants = createMenuButton("♜", "Restaurants", false);
+        homeButton = createMenuButton("⌂", "Home", true);
+        restaurantsButton = createMenuButton("♜", "Restaurants", false);
+
         Button meals = createMenuButton("♨", "Meals", false);
         Button favorites = createMenuButton("♡", "Favorites", false);
-        Button orders = createMenuButton("🛒", "My Orders", false);
+        Button orders = createMenuButton("▤", "Orders", false);
         Button profile = createMenuButton("♙", "Profile", false);
-        Button settings = createMenuButton("⚙", "Settings", false);
 
-        home.setOnAction(e -> showHome());
+        homeButton.setOnAction(e -> {
+            selectMenu(homeButton);
+            showHome();
+        });
 
-        restaurants.setOnAction(e ->
-                showSectionMessage("Restaurants", "Browse all available restaurants.")
-        );
+        restaurantsButton.setOnAction(e -> {
+            selectMenu(restaurantsButton);
+            showRestaurants();
+        });
 
-        meals.setOnAction(e ->
-                showSectionMessage("Meals", "Explore all available meals.")
-        );
+        meals.setOnAction(e -> showAllPopular());
 
         favorites.setOnAction(e ->
-                showSectionMessage("Favorites", "Your favorite meals will appear here.")
+                showSectionMessage("Favorites",
+                        "Your favorite meals will appear here.")
         );
 
         orders.setOnAction(e ->
-                showSectionMessage("My Orders", "Your orders and delivery status will appear here.")
+                showSectionMessage("Orders",
+                        "Your orders will appear here.")
         );
 
         profile.setOnAction(e ->
-                showSectionMessage("Profile", "Your customer profile.")
-        );
-
-        settings.setOnAction(e ->
-                showSectionMessage("Settings", "Dashboard settings.")
+                showSectionMessage("Profile",
+                        "Your customer profile.")
         );
 
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        Label decoration = new Label(
-                "Good Food\nCloser to You.  ♡"
-        );
-        decoration.setAlignment(Pos.CENTER);
-        decoration.setMaxWidth(Double.MAX_VALUE);
-        decoration.setPadding(new Insets(25, 5, 15, 5));
+        Label decoration = new Label("♧\nGood Food\nBetter Mood");
         decoration.setStyle(
                 "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 19px;" +
-                        "-fx-font-style: italic;" +
-                        "-fx-text-fill: " + GREEN + ";"
+                        "-fx-font-size: 17px;" +
+                        "-fx-text-fill: " + CREAM + ";"
         );
+        decoration.setPadding(new Insets(15));
 
         Button logout = createMenuButton("↪", "Log Out", false);
+
         logout.setOnAction(e -> {
-            stage.setScene(null);
             try {
                 new LoginFrame().start(stage);
             } catch (Exception ex) {
@@ -215,13 +215,12 @@ public class DashBoard {
         });
 
         sidebar.getChildren().addAll(
-                home,
-                restaurants,
+                homeButton,
+                restaurantsButton,
                 meals,
                 favorites,
                 orders,
                 profile,
-                settings,
                 spacer,
                 decoration,
                 logout
@@ -230,31 +229,41 @@ public class DashBoard {
         return sidebar;
     }
 
-    private Button createMenuButton(
-            String icon,
-            String text,
-            boolean selected
-    ) {
+    private Button createMenuButton(String icon,
+                                    String text,
+                                    boolean selected) {
 
         Button button = new Button(icon + "     " + text);
+
         button.setMaxWidth(Double.MAX_VALUE);
-        button.setPrefHeight(48);
+        button.setPrefHeight(52);
         button.setAlignment(Pos.CENTER_LEFT);
-        button.setPadding(new Insets(0, 15, 0, 18));
-        button.setStyle(
-                "-fx-background-color: " +
-                        (selected ? GREEN : "transparent") + ";" +
-                        "-fx-text-fill: " +
-                        (selected ? WHITE : TEXT) + ";" +
-                        "-fx-font-size: 14px;" +
-                        "-fx-background-radius: 12px;" +
-                        "-fx-cursor: hand;"
-        );
+        button.setPadding(new Insets(0, 12, 0, 15));
+
+        setMenuStyle(button, selected);
 
         return button;
     }
 
-    // ================= HOME CONTENT =================
+    private void setMenuStyle(Button button, boolean selected) {
+
+        button.setStyle(
+                "-fx-background-color: " +
+                        (selected ? "#71594b" : "transparent") + ";" +
+                        "-fx-text-fill: " + WHITE + ";" +
+                        "-fx-font-size: 14px;" +
+                        "-fx-background-radius: 12px;" +
+                        "-fx-cursor: hand;"
+        );
+    }
+
+    private void selectMenu(Button selected) {
+        setMenuStyle(homeButton, false);
+        setMenuStyle(restaurantsButton, false);
+        setMenuStyle(selected, true);
+    }
+
+    // ================= HOME =================
 
     private void showHome() {
 
@@ -262,303 +271,541 @@ public class DashBoard {
 
         content.getChildren().addAll(
                 createBanner(),
-                createRestaurantsSection(),
-                createMealsSection()
+                createCategoriesSection(),
+                createPopularSection()
         );
+    }
+
+    // ================= RESTAURANTS PAGE =================
+
+    private void showRestaurants() {
+
+        content.getChildren().clear();
+        content.setSpacing(22);
+        content.setPadding(new Insets(30, 35, 30, 35));
+
+        // Page heading
+        HBox heading = new HBox(15);
+        heading.setAlignment(Pos.CENTER_LEFT);
+
+        Label headingIcon = new Label("♜");
+        headingIcon.setStyle(
+                "-fx-font-size: 28px;" +
+                        "-fx-background-color: #e7dacc;" +
+                        "-fx-background-radius: 14px;" +
+                        "-fx-padding: 12px;"
+        );
+
+        VBox headingText = new VBox(5);
+
+        Label title = new Label("Restaurants");
+        title.setStyle(
+                "-fx-font-family: 'Serif';" +
+                        "-fx-font-size: 30px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: " + TEXT + ";"
+        );
+
+        Label subtitle = new Label(
+                "Browse and order from your favorite restaurants"
+        );
+        subtitle.setStyle(
+                "-fx-font-size: 14px;" +
+                        "-fx-text-fill: " + MUTED + ";"
+        );
+
+        headingText.getChildren().addAll(title, subtitle);
+        heading.getChildren().addAll(headingIcon, headingText);
+
+        // Search and filter
+        HBox searchRow = new HBox(20);
+        searchRow.setAlignment(Pos.CENTER_LEFT);
+
+        TextField search = new TextField();
+        search.setPromptText("⌕   Search for a restaurant...");
+        search.setPrefHeight(48);
+        search.setStyle(
+                "-fx-background-color: transparent;" +
+                        "-fx-background-radius: 12px;" +
+                        "-fx-border-color: " + BORDER + ";" +
+                        "-fx-border-radius: 12px;" +
+                        "-fx-font-size: 14px;" +
+                        "-fx-padding: 0 18px;"
+        );
+
+        HBox.setHgrow(search, Priority.ALWAYS);
+
+        ComboBox<String> filter = new ComboBox<>();
+        filter.getItems().addAll(
+                "Open Now",
+                "All Restaurants"
+        );
+        filter.setValue("Open Now");
+        filter.setPrefWidth(150);
+        filter.setPrefHeight(48);
+        filter.setStyle(
+                "-fx-background-color: " + CREAM + ";" +
+                        "-fx-border-color: " + BORDER + ";" +
+                        "-fx-border-radius: 12px;" +
+                        "-fx-background-radius: 12px;"
+        );
+
+        searchRow.getChildren().addAll(search, filter);
+
+        // Restaurant cards
+        GridPane grid = new GridPane();
+        grid.setHgap(22);
+        grid.setVgap(24);
+
+        for (int i = 0; i < 3; i++) {
+            ColumnConstraints column = new ColumnConstraints();
+            column.setPercentWidth(33.33);
+            column.setHgrow(Priority.ALWAYS);
+            grid.getColumnConstraints().add(column);
+        }
+
+        VBox[] cards = {
+                createRestaurantCard(
+                        "Burger House", "Burgers • Fast Food",
+                        "4.7", "25 - 35 min", "burgere.png", "🍔"
+                ),
+                createRestaurantCard(
+                        "Pizza Land", "Pizza • Italian",
+                        "4.5", "30 - 45 min", "resturant.png", "🍕"
+                ),
+                createRestaurantCard(
+                        "Pasta Bella", "Pasta • Italian",
+                        "4.6", "25 - 40 min", "pasta.png", "🍝"
+                ),
+                createRestaurantCard(
+                        "Green Bowl", "Healthy • Salads",
+                        "4.8", "20 - 35 min", "chicken.png", "🥗"
+                ),
+                createRestaurantCard(
+                        "The Coffee Spot", "Coffee • Desserts",
+                        "4.4", "15 - 30 min", "coffee.png", "☕"
+                ),
+                createRestaurantCard(
+                        "Shawarma City", "Shawarma • Middle Eastern",
+                        "4.6", "20 - 35 min", "chicken.png", "🌯"
+                )
+        };
+
+        for (int i = 0; i < cards.length; i++) {
+            grid.add(cards[i], i % 3, i / 3);
+            GridPane.setHgrow(cards[i], Priority.ALWAYS);
+        }
+
+        // Search functionality
+        search.textProperty().addListener((obs, oldValue, newValue) -> {
+            String query = newValue.toLowerCase().trim();
+
+            for (VBox card : cards) {
+                String name = card.getUserData().toString()
+                        .toLowerCase();
+
+                card.setVisible(name.contains(query));
+                card.setManaged(name.contains(query));
+            }
+        });
+
+        content.getChildren().addAll(
+                heading,
+                searchRow,
+                grid
+        );
+    }
+
+    // ================= RESTAURANT CARD =================
+
+    private VBox createRestaurantCard(String name,
+                                      String category,
+                                      String rating,
+                                      String deliveryTime,
+                                      String imageFile,
+                                      String icon) {
+
+        VBox card = new VBox(9);
+        card.setUserData(name);
+        card.setPadding(new Insets(0, 0, 14, 0));
+        card.setMaxWidth(Double.MAX_VALUE);
+        card.setStyle(
+                "-fx-background-color: " + WHITE + ";" +
+                        "-fx-background-radius: 15px;" +
+                        "-fx-border-color: " + BORDER + ";" +
+                        "-fx-border-radius: 15px;"
+        );
+
+        // Image and Open label
+        StackPane imageArea = new StackPane();
+        imageArea.setPrefHeight(145);
+        imageArea.setMinHeight(145);
+        imageArea.setMaxHeight(145);
+
+        ImageView imageView = createImage(imageFile, 370, 145);
+
+        if (imageView.getImage() != null) {
+            imageArea.getChildren().add(imageView);
+        } else {
+            Label fallback = new Label(icon);
+            fallback.setStyle("-fx-font-size: 55px;");
+            imageArea.getChildren().add(fallback);
+        }
+
+        StackPane.setAlignment(imageView, Pos.CENTER);
+
+        Label open = new Label("●  Open");
+        open.setStyle(
+                "-fx-background-color: #31965c;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-background-radius: 15px;" +
+                        "-fx-padding: 6px 12px;" +
+                        "-fx-font-size: 11px;" +
+                        "-fx-font-weight: bold;"
+        );
+
+        StackPane.setAlignment(open, Pos.TOP_RIGHT);
+        StackPane.setMargin(open, new Insets(12));
+
+        // Circular restaurant icon
+        Label restaurantIcon = new Label(icon);
+        restaurantIcon.setAlignment(Pos.CENTER);
+        restaurantIcon.setMinSize(65, 65);
+        restaurantIcon.setMaxSize(65, 65);
+        restaurantIcon.setStyle(
+                "-fx-background-color: " + GREEN + ";" +
+                        "-fx-background-radius: 40px;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-size: 25px;" +
+                        "-fx-border-color: white;" +
+                        "-fx-border-width: 2px;" +
+                        "-fx-border-radius: 40px;"
+        );
+
+        StackPane.setAlignment(restaurantIcon, Pos.BOTTOM_LEFT);
+        StackPane.setMargin(restaurantIcon, new Insets(0, 0, -18, 18));
+
+        imageArea.getChildren().addAll(open, restaurantIcon);
+
+        // Restaurant details
+        VBox details = new VBox(7);
+        details.setPadding(new Insets(23, 18, 0, 18));
+
+        Label restaurantName = new Label(name);
+        restaurantName.setStyle(
+                "-fx-font-size: 16px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: " + TEXT + ";"
+        );
+
+        Label restaurantCategory = new Label(category);
+        restaurantCategory.setStyle(
+                "-fx-font-size: 13px;" +
+                        "-fx-text-fill: " + MUTED + ";"
+        );
+
+        HBox info = new HBox(12);
+        info.setAlignment(Pos.CENTER_LEFT);
+
+        Label ratingLabel = new Label("★  " + rating);
+        ratingLabel.setStyle(
+                "-fx-font-size: 13px;" +
+                        "-fx-text-fill: " + TEXT + ";"
+        );
+
+        Label separator = new Label("|");
+        separator.setTextFill (Color.web(BORDER));
+
+        Label delivery = new Label("♧  " + deliveryTime);
+        delivery.setStyle(
+                "-fx-font-size: 13px;" +
+                        "-fx-text-fill: " + TEXT + ";"
+        );
+
+        info.getChildren().addAll(
+                ratingLabel, separator, delivery
+        );
+
+        Button viewMenu = new Button("View Menu  ›");
+        viewMenu.setMaxWidth(Double.MAX_VALUE);
+        viewMenu.setPrefHeight(38);
+        viewMenu.setStyle(
+                "-fx-background-color: " + GREEN + ";" +
+                        "-fx-text-fill: white;" +
+                        "-fx-background-radius: 10px;" +
+                        "-fx-font-size: 13px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-cursor: hand;"
+        );
+
+        viewMenu.setOnAction(e ->
+                showSectionMessage(
+                        name,
+                        "Welcome to " + name + "! Menu coming soon."
+                )
+        );
+
+        details.getChildren().addAll(
+                restaurantName,
+                restaurantCategory,
+                info,
+                viewMenu
+        );
+
+        card.getChildren().addAll(imageArea, details);
+
+        return card;
     }
 
     // ================= BANNER =================
 
-    private HBox createBanner() {
+    private StackPane createBanner() {
 
-        HBox banner = new HBox(20);
-        banner.setAlignment(Pos.CENTER_LEFT);
-        banner.setPadding(new Insets(28, 35, 28, 35));
-        banner.setMinHeight(180);
-        banner.setStyle(
-                "-fx-background-color: " + DARK_GREEN + ";" +
-                        "-fx-background-radius: 18px;"
-        );
+        StackPane banner = new StackPane();
+        banner.setPrefSize(740, 215);
+        banner.setMinSize(740, 215);
+        banner.setMaxSize(740, 215);
 
-        VBox textBox = new VBox(10);
-        textBox.setAlignment(Pos.CENTER_LEFT);
+        InputStream stream =
+                getClass().getResourceAsStream("/background.png");
 
-        Label title = new Label(
-                "Delicious Food\nFrom Your Favorite Restaurants"
-        );
-        title.setWrapText(true);
-        title.setStyle(
-                "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 27px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: white;"
-        );
+        if (stream != null) {
+            Image image = new Image(stream);
+            ImageView imageView = new ImageView(image);
 
-        Label subtitle = new Label(
-                "Explore the best restaurants and tasty meals\nnear you."
-        );
-        subtitle.setStyle(
-                "-fx-font-size: 15px;" +
-                        "-fx-text-fill: #F0EEE5;"
-        );
+            imageView.setFitWidth(740);
+            imageView.setFitHeight(215);
+            imageView.setPreserveRatio(false);
 
-        textBox.getChildren().addAll(title, subtitle);
-        HBox.setHgrow(textBox, Priority.ALWAYS);
+            Rectangle clip = new Rectangle(740, 215);
+            clip.setArcWidth(16);
+            clip.setArcHeight(16);
+            imageView.setClip(clip);
 
-        Label foodImage = new Label("🍗  🥗  🍅");
-        foodImage.setStyle("-fx-font-size: 55px;");
-
-        banner.getChildren().addAll(textBox, foodImage);
+            banner.getChildren().add(imageView);
+        }
 
         return banner;
     }
 
-    // ================= RESTAURANTS SECTION =================
+    // ================= CATEGORIES =================
 
-    private VBox createRestaurantsSection() {
+    private VBox createCategoriesSection() {
 
-        VBox section = new VBox(15);
+        VBox section = new VBox(12);
 
         HBox heading = new HBox();
         heading.setAlignment(Pos.CENTER_LEFT);
 
-        VBox titles = new VBox(3);
-
-        Label title = createSectionTitle("♜   Open Restaurants");
-
-        Label subtitle = new Label(
-                "These restaurants are currently open and ready to serve you."
-        );
-        subtitle.setStyle(
-                "-fx-font-size: 13px;" +
-                        "-fx-text-fill: " + MUTED + ";"
-        );
-
-        titles.getChildren().addAll(title, subtitle);
+        Label title = createSectionTitle("Available Categories");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button viewAll = createLightButton("View All  →");
+        Button viewAll = createLightButton("View All →");
+        viewAll.setOnAction(e -> showAllCategories());
 
-        heading.getChildren().addAll(titles, spacer, viewAll);
+        heading.getChildren().addAll(title, spacer, viewAll);
 
-        HBox cards = new HBox(15);
+        Label subtitle = new Label("Explore our delicious variety.");
+        subtitle.setStyle("-fx-text-fill: " + MUTED + ";");
+
+        HBox cards = new HBox(12);
+
         cards.getChildren().addAll(
-                createRestaurantCard("🍔", "Burger House", "Burgers • Fast Food", "4.5 (352)"),
-                createRestaurantCard("🍝", "Pasta Corner", "Italian • Pasta • Pizza", "4.7 (418)"),
-                createRestaurantCard("🌯", "Shawarma Palace", "Arabic • Shawarma • Grill", "4.6 (521)"),
-                createRestaurantCard("🥗", "Healthy Bites", "Salads • Healthy • Smoothies", "4.8 (276)")
+                createCategoryCard("🍔", "Burgers", "burgere.png"),
+                createCategoryCard("🍕", "Pizza", "resturant.png"),
+                createCategoryCard("🍝", "Pasta", "pasta.png"),
+                createCategoryCard("🌯", "Shawarma", "chicken.png"),
+                createCategoryCard("☕", "Coffee", "coffee.png")
         );
 
-        section.getChildren().addAll(heading, cards);
-
+        section.getChildren().addAll(heading, subtitle, cards);
         return section;
     }
 
-    private VBox createRestaurantCard(
-            String emoji,
-            String name,
-            String category,
-            String rating
-    ) {
+    private VBox createCategoryCard(String emoji,
+                                    String name,
+                                    String fileName) {
 
         VBox card = new VBox(8);
-        card.setPadding(new Insets(13));
-        card.setPrefWidth(205);
-        card.setMinWidth(150);
-        card.setMaxWidth(Double.MAX_VALUE);
+        card.setAlignment(Pos.CENTER);
+        card.setPadding(new Insets(12));
+        card.setPrefWidth(125);
         card.setStyle(
                 "-fx-background-color: " + WHITE + ";" +
-                        "-fx-background-radius: 13px;" +
+                        "-fx-background-radius: 12px;" +
                         "-fx-border-color: " + BORDER + ";" +
-                        "-fx-border-radius: 13px;"
+                        "-fx-border-radius: 12px;"
         );
 
-        Label image = new Label(emoji);
-        image.setAlignment(Pos.CENTER);
-        image.setMaxWidth(Double.MAX_VALUE);
-        image.setPrefHeight(90);
-        image.setStyle(
-                "-fx-background-color: #E9E4D8;" +
-                        "-fx-background-radius: 10px;" +
-                        "-fx-font-size: 45px;"
-        );
+        ImageView image = createImage(fileName, 75, 55);
 
-        Label open = new Label("● Open");
-        open.setStyle(
-                "-fx-background-color: #E2EBDD;" +
-                        "-fx-text-fill: " + GREEN + ";" +
-                        "-fx-background-radius: 15px;" +
-                        "-fx-padding: 4px 10px;" +
-                        "-fx-font-size: 11px;"
-        );
+        if (image.getImage() != null) {
+            card.getChildren().add(image);
+        } else {
+            card.getChildren().add(new Label(emoji));
+        }
 
-        Label restaurantName = new Label(name);
-        restaurantName.setStyle(
-                "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 16px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + TEXT + ";"
-        );
+        Label label = new Label(name);
+        label.setStyle("-fx-font-weight: bold; -fx-text-fill: " + TEXT + ";");
 
-        Label type = new Label(category);
-        type.setStyle(
-                "-fx-font-size: 11px;" +
-                        "-fx-text-fill: " + MUTED + ";"
-        );
-
-        Label time = new Label("◷  Open 10:00 AM – 11:00 PM");
-        time.setStyle(
-                "-fx-font-size: 10px;" +
-                        "-fx-text-fill: " + MUTED + ";"
-        );
-
-        Label ratingLabel = new Label("★  " + rating);
-        ratingLabel.setStyle(
-                "-fx-font-size: 12px;" +
-                        "-fx-text-fill: #B88A24;"
-        );
-
-        Button menuButton = createGreenButton("View Menu");
-        menuButton.setMaxWidth(Double.MAX_VALUE);
-        menuButton.setOnAction(e ->
-                showSectionMessage(name, "Menu for " + name + " will appear here.")
-        );
-
-        card.getChildren().addAll(
-                image, open, restaurantName, type, time, ratingLabel, menuButton
-        );
-
+        card.getChildren().add(label);
         HBox.setHgrow(card, Priority.ALWAYS);
 
         return card;
     }
 
-    // ================= MEALS SECTION =================
+    private void showAllCategories() {
 
-    private VBox createMealsSection() {
+        content.getChildren().clear();
 
-        VBox section = new VBox(15);
+        Button back = createLightButton("← Back to Home");
+        back.setOnAction(e -> showHome());
+
+        FlowPane cards = new FlowPane();
+        cards.setHgap(18);
+        cards.setVgap(18);
+
+        cards.getChildren().addAll(
+                createCategoryCard("🍔", "Burgers", "burgere.png"),
+                createCategoryCard("🍕", "Pizza", "resturant.png"),
+                createCategoryCard("🍝", "Pasta", "pasta.png"),
+                createCategoryCard("🌯", "Shawarma", "chicken.png"),
+                createCategoryCard("☕", "Coffee", "coffee.png")
+        );
+
+        content.getChildren().addAll(
+                back,
+                createSectionTitle("All Available Categories"),
+                cards
+        );
+    }
+
+    // ================= POPULAR MEALS =================
+
+    private VBox createPopularSection() {
+
+        VBox section = new VBox(12);
 
         HBox heading = new HBox();
         heading.setAlignment(Pos.CENTER_LEFT);
 
-        VBox titles = new VBox(3);
-
-        Label title = createSectionTitle("♨   Available Meals");
-
-        Label subtitle = new Label(
-                "Fresh and delicious meals, ready for you."
-        );
-        subtitle.setStyle(
-                "-fx-font-size: 13px;" +
-                        "-fx-text-fill: " + MUTED + ";"
-        );
-
-        titles.getChildren().addAll(title, subtitle);
+        Label title = createSectionTitle("Most Ordered");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button viewAll = createLightButton("View All Meals  →");
+        Button viewAll = createLightButton("View All →");
+        viewAll.setOnAction(e -> showAllPopular());
 
-        heading.getChildren().addAll(titles, spacer, viewAll);
+        heading.getChildren().addAll(title, spacer, viewAll);
 
-        HBox cards = new HBox(15);
+        HBox cards = new HBox(12);
 
         cards.getChildren().addAll(
-                createMealCard("🍗", "Grilled Chicken Plate", "Chicken, rice, salad", "$6.50"),
-                createMealCard("🍝", "Pasta Alfredo", "Creamy pasta with chicken", "$5.50"),
-                createMealCard("🌯", "Chicken Shawarma Wrap", "With fries and sauce", "$4.00"),
-                createMealCard("🧆", "Falafel Plate", "Falafel, salad, tahini", "$3.50"),
-                createMealCard("🍕", "Margherita Pizza", "Tomato sauce, cheese", "$6.00")
+                createPopularCard("Grilled Chicken", "Chicken, rice & salad",
+                        "$6.50", "chicken.png"),
+                createPopularCard("Pasta Alfredo", "Creamy pasta with chicken",
+                        "$5.50", "pasta.png"),
+                createPopularCard("Chicken Shawarma", "Fresh shawarma wrap",
+                        "$4.00", "burgere.png"),
+                createPopularCard("Margherita Pizza", "Tomato sauce & cheese",
+                        "$6.00", "resturant.png")
         );
 
         section.getChildren().addAll(heading, cards);
-
         return section;
     }
 
-    private VBox createMealCard(
-            String emoji,
-            String name,
-            String description,
-            String price
-    ) {
+    private VBox createPopularCard(String name,
+                                   String description,
+                                   String price,
+                                   String fileName) {
 
-        VBox card = new VBox(7);
-        card.setPadding(new Insets(12));
-        card.setPrefWidth(175);
-        card.setMinWidth(135);
-        card.setMaxWidth(Double.MAX_VALUE);
+        VBox card = new VBox(8);
+        card.setPadding(new Insets(10));
+        card.setPrefWidth(170);
         card.setStyle(
                 "-fx-background-color: " + WHITE + ";" +
-                        "-fx-background-radius: 13px;" +
+                        "-fx-background-radius: 12px;" +
                         "-fx-border-color: " + BORDER + ";" +
-                        "-fx-border-radius: 13px;"
+                        "-fx-border-radius: 12px;"
         );
 
-        Label image = new Label(emoji);
-        image.setAlignment(Pos.CENTER);
-        image.setMaxWidth(Double.MAX_VALUE);
-        image.setPrefHeight(90);
-        image.setStyle(
-                "-fx-background-color: #E9E4D8;" +
-                        "-fx-background-radius: 10px;" +
-                        "-fx-font-size: 43px;"
-        );
+        ImageView image = createImage(fileName, 150, 90);
+
+        if (image.getImage() != null) {
+            card.getChildren().add(image);
+        }
 
         Label mealName = new Label(name);
-        mealName.setWrapText(true);
-        mealName.setStyle(
-                "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 14px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + TEXT + ";"
-        );
+        mealName.setStyle("-fx-font-weight: bold; -fx-text-fill: " + TEXT + ";");
 
         Label details = new Label(description);
         details.setWrapText(true);
-        details.setStyle(
-                "-fx-font-size: 10px;" +
-                        "-fx-text-fill: " + MUTED + ";"
-        );
+        details.setStyle("-fx-font-size: 10px; -fx-text-fill: " + MUTED + ";");
+
+        HBox bottom = new HBox();
+        bottom.setAlignment(Pos.CENTER_LEFT);
 
         Label mealPrice = new Label(price);
-        mealPrice.setStyle(
-                "-fx-font-size: 16px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + GREEN + ";"
+        mealPrice.setStyle("-fx-font-weight: bold; -fx-text-fill: " + GREEN + ";");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button add = new Button("+");
+        add.setStyle(
+                "-fx-background-color: " + GREEN + ";" +
+                        "-fx-text-fill: white;" +
+                        "-fx-background-radius: 20px;"
         );
 
-        Button addButton = createGreenButton("🛒  Add to Cart");
-        addButton.setMaxWidth(Double.MAX_VALUE);
-
-        addButton.setOnAction(e ->
-                showSectionMessage(
-                        "Added to Cart",
-                        name + " has been added to your cart."
-                )
+        add.setOnAction(e ->
+                showSectionMessage("Add to Cart", name + " selected.")
         );
 
-        card.getChildren().addAll(
-                image, mealName, details, mealPrice, addButton
-        );
-
-        HBox.setHgrow(card, Priority.ALWAYS);
+        bottom.getChildren().addAll(mealPrice, spacer, add);
+        card.getChildren().addAll(mealName, details, bottom);
 
         return card;
     }
 
-    // ================= COMMON DESIGN =================
+    private void showAllPopular() {
+
+        content.getChildren().clear();
+
+        Button back = createLightButton("← Back to Home");
+        back.setOnAction(e -> showHome());
+
+        FlowPane cards = new FlowPane();
+        cards.setHgap(15);
+        cards.setVgap(15);
+
+        cards.getChildren().addAll(
+                createPopularCard("Grilled Chicken", "Chicken, rice & salad", "$6.50", "chicken.png"),
+                createPopularCard("Pasta Alfredo", "Creamy pasta with chicken", "$5.50", "pasta.png"),
+                createPopularCard("Chicken Shawarma", "Fresh shawarma wrap", "$4.00", "burgere.png"),
+                createPopularCard("Margherita Pizza", "Tomato sauce & cheese", "$6.00", "resturant.png"),
+                createPopularCard("Coffee", "Fresh hot coffee", "$2.50", "coffee.png")
+        );
+
+        content.getChildren().addAll(
+                back,
+                createSectionTitle("All Popular Meals"),
+                cards
+        );
+    }
+
+    // ================= COMMON =================
 
     private Label createSectionTitle(String text) {
 
         Label title = new Label(text);
         title.setStyle(
                 "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 23px;" +
+                        "-fx-font-size: 21px;" +
                         "-fx-font-weight: bold;" +
                         "-fx-text-fill: " + TEXT + ";"
         );
@@ -566,29 +813,15 @@ public class DashBoard {
         return title;
     }
 
-    private Button createGreenButton(String text) {
-
-        Button button = new Button(text);
-        button.setPrefHeight(35);
-        button.setStyle(
-                "-fx-background-color: " + GREEN + ";" +
-                        "-fx-text-fill: white;" +
-                        "-fx-background-radius: 20px;" +
-                        "-fx-font-size: 11px;" +
-                        "-fx-cursor: hand;"
-        );
-
-        return button;
-    }
-
     private Button createLightButton(String text) {
 
         Button button = new Button(text);
         button.setStyle(
-                "-fx-background-color: #EFEBE1;" +
+                "-fx-background-color: " + WHITE + ";" +
                         "-fx-text-fill: " + TEXT + ";" +
-                        "-fx-background-radius: 20px;" +
-                        "-fx-padding: 9px 16px;" +
+                        "-fx-background-radius: 18px;" +
+                        "-fx-padding: 8px 14px;" +
+                        "-fx-font-size: 11px;" +
                         "-fx-cursor: hand;"
         );
 
