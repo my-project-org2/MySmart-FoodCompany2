@@ -8,9 +8,11 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.StackPane;
 
 public class LoginFrame extends Application {
 
@@ -65,10 +67,70 @@ public class LoginFrame extends Application {
         emailField.setPrefHeight(43);
         emailField.setStyle(fieldStyle());
 
+        // ================= PASSWORD FIELD =================
+
         PasswordField passwordField = new PasswordField();
         passwordField.setPromptText("Password");
         passwordField.setPrefHeight(43);
-        passwordField.setStyle(fieldStyle());
+        passwordField.setStyle(
+                fieldStyle() +
+                        "-fx-padding: 10px 40px 10px 10px;"
+        );
+
+        TextField visiblePassword = new TextField();
+        visiblePassword.setPromptText("Password");
+        visiblePassword.setPrefHeight(43);
+        visiblePassword.setStyle(
+                fieldStyle() +
+                        "-fx-padding: 10px 40px 10px 10px;"
+        );
+
+        visiblePassword.textProperty().bindBidirectional(
+                passwordField.textProperty()
+        );
+
+        Button eyeButton = new Button();
+        eyeButton.setFocusTraversable(false);
+        eyeButton.setStyle(
+                "-fx-background-color: transparent;" +
+                        "-fx-cursor: hand;" +
+                        "-fx-padding: 4px;"
+        );
+
+        StackPane passwordStack = new StackPane(
+                passwordField,
+                visiblePassword,
+                eyeButton
+        );
+
+        StackPane.setAlignment(eyeButton, Pos.CENTER_RIGHT);
+        StackPane.setMargin(
+                eyeButton,
+                new Insets(0, 10, 0, 0)
+        );
+
+        visiblePassword.setVisible(false);
+        visiblePassword.setManaged(false);
+
+        eyeButton.setGraphic(createEyeIcon(false));
+
+        eyeButton.setOnAction(e -> {
+
+            boolean show = passwordField.isVisible();
+
+            passwordField.setVisible(!show);
+            passwordField.setManaged(!show);
+
+            visiblePassword.setVisible(show);
+            visiblePassword.setManaged(show);
+
+            eyeButton.setGraphic(createEyeIcon(show));
+        });
+
+        HBox passwordBox = new HBox(passwordStack);
+        HBox.setHgrow(passwordStack, Priority.ALWAYS);
+
+        // ================= END PASSWORD FIELD =================
 
         CheckBox rememberMe = new CheckBox("Remember me");
         rememberMe.setStyle(
@@ -131,7 +193,7 @@ public class LoginFrame extends Application {
                 accountTypes,
                 usernameField,
                 emailField,
-                passwordField,
+                passwordBox,
                 rememberMe,
                 signInButton,
                 createAccountRow
@@ -142,6 +204,48 @@ public class LoginFrame extends Application {
         stage.setMinWidth(760);
         stage.setMinHeight(540);
         stage.show();
+    }
+
+    // ================= EYE ICON =================
+
+    private StackPane createEyeIcon(boolean crossed) {
+
+        SVGPath eye = new SVGPath();
+
+        eye.setContent(
+                "M2,12 " +
+                        "C5,5 9,3 12,3 " +
+                        "C15,3 19,5 22,12 " +
+                        "C19,19 15,21 12,21 " +
+                        "C9,21 5,19 2,12 Z"
+        );
+
+        eye.setFill(Color.TRANSPARENT);
+        eye.setStroke(Color.web(DARK));
+        eye.setStrokeWidth(1.7);
+
+        javafx.scene.shape.Circle pupil =
+                new javafx.scene.shape.Circle(3.5);
+
+        pupil.setFill(Color.TRANSPARENT);
+        pupil.setStroke(Color.web(DARK));
+        pupil.setStrokeWidth(1.7);
+
+        StackPane icon = new StackPane(eye, pupil);
+        icon.setPrefSize(24, 24);
+        icon.setMinSize(24, 24);
+        icon.setMaxSize(24, 24);
+
+        if (crossed) {
+
+            Line slash = new Line(4, 20, 20, 4);
+            slash.setStroke(Color.web(DARK));
+            slash.setStrokeWidth(1.8);
+
+            icon.getChildren().add(slash);
+        }
+
+        return icon;
     }
 
     // ================= REGISTER PAGE =================
@@ -464,15 +568,15 @@ public class LoginFrame extends Application {
         ToggleGroup group = new ToggleGroup();
 
         ToggleButton customerButton = createAccountButton(
-                "♙", "Customer", "Order delicious food"
+                "♙", "Customer", ""
         );
 
         ToggleButton managerButton = createAccountButton(
-                "♧", "Manager", "Manage restaurants"
+                "♧", "Manager", ""
         );
 
         ToggleButton driverButton = createAccountButton(
-                "♧", "Delivery Driver", "Deliver happiness"
+                "♧", "Delivery Driver", ""
         );
 
         customerButton.setToggleGroup(group);
