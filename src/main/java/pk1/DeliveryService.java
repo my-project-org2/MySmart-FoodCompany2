@@ -1,6 +1,9 @@
 package pk1;
 
 import java.util.List;
+import jakarta.mail.*;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
 
 public class DeliveryService {
     private NotificationService notificationService;
@@ -25,9 +28,10 @@ public class DeliveryService {
             // تغيير حالة السائق إلى مشغول (US3.1)
             selectedDriver.setAvailable(false);
 
-            // إرسال إشعار للعميل (US3.4)
-            notificationService.sendNotification(
+            // إرسال إشعار للعميل باستخدام الدالة الصحيحة وتمرير 3 معاملات
+            notificationService.sendEmailNotification(
                     order.getCustomer().getEmail(),
+                    "Midnight Roast - Driver Assigned",
                     "Your driver " + selectedDriver.getName() + " has been assigned to your order."
             );
             return true;
@@ -41,13 +45,15 @@ public class DeliveryService {
     public void updateDeliveryStatus(Order order, Order.OrderStatus status) {
         order.setStatus(status);
         if (status == Order.OrderStatus.OUT_FOR_DELIVERY) {
-            notificationService.sendNotification(
+            notificationService.sendEmailNotification(
                     order.getCustomer().getEmail(),
+                    "Midnight Roast - Out for Delivery",
                     "Your order is out for delivery!"
             );
         } else if (status == Order.OrderStatus.DELIVERED) {
-            notificationService.sendNotification(
+            notificationService.sendEmailNotification(
                     order.getCustomer().getEmail(),
+                    "Midnight Roast - Order Delivered",
                     "Your order has been delivered. Enjoy your meal!"
             );
         }

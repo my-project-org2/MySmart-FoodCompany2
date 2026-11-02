@@ -25,8 +25,7 @@ public class OrdersPage {
 
     private static final double DELIVERY_FEE = 2.50;
 
-    private static final Map<String, CartItem> cart =
-            new LinkedHashMap<>();
+    private static final Map<String, CartItem> cart = new LinkedHashMap<>();
 
     private VBox itemsContainer;
     private Label subtotalLabel;
@@ -47,7 +46,6 @@ public class OrdersPage {
     // ================= ADD MEAL =================
 
     public static void addMeal(String name, double price, String imageFile) {
-
         if (name == null || name.trim().isEmpty() || price <= 0) {
             return;
         }
@@ -68,7 +66,6 @@ public class OrdersPage {
     // ================= SHOW INSIDE DASHBOARD =================
 
     public static Parent createView() {
-
         OrdersPage page = new OrdersPage();
         currentPage = page;
 
@@ -78,27 +75,9 @@ public class OrdersPage {
         return root;
     }
 
-    public static void show(VBox dashboardContent, Runnable backAction) {
-
-        backToMeals = backAction;
-
-        OrdersPage page = new OrdersPage();
-        currentPage = page;
-
-        dashboardContent.getChildren().clear();
-        dashboardContent.setPadding(new Insets(5));
-        dashboardContent.setSpacing(0);
-        dashboardContent.setAlignment(Pos.TOP_CENTER);
-
-        dashboardContent.getChildren().add(page.buildPage());
-
-        page.refresh();
-    }
-
     // ================= MAIN PAGE =================
 
     private VBox buildPage() {
-
         VBox root = new VBox(7);
 
         root.setPadding(new Insets(8));
@@ -106,20 +85,14 @@ public class OrdersPage {
         root.setMinSize(0, 0);
         root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
-        root.setStyle(
-                "-fx-background-color: " + LIGHT + ";"
-        );
+        root.setStyle("-fx-background-color: " + LIGHT + ";");
 
         // Heading
-
         HBox heading = new HBox(8);
         heading.setAlignment(Pos.CENTER_LEFT);
 
         Label icon = new Label("◉");
-        icon.setStyle(
-                "-fx-font-size: 23px;" +
-                        "-fx-text-fill: " + DARK + ";"
-        );
+        icon.setStyle("-fx-font-size: 23px; -fx-text-fill: " + DARK + ";");
 
         VBox headingText = new VBox(1);
 
@@ -127,9 +100,7 @@ public class OrdersPage {
         title.setFont(Font.font("Serif", 23));
         title.setTextFill(Color.web(DARK));
 
-        Label subtitle = new Label(
-                "Your selected meals and order summary"
-        );
+        Label subtitle = new Label("Your selected meals and order summary");
         subtitle.setFont(Font.font(10));
         subtitle.setTextFill(Color.web(TEXT));
 
@@ -137,7 +108,6 @@ public class OrdersPage {
         heading.getChildren().addAll(icon, headingText);
 
         // Main Content
-
         HBox main = new HBox(9);
         main.setAlignment(Pos.TOP_CENTER);
         VBox.setVgrow(main, Priority.ALWAYS);
@@ -147,7 +117,6 @@ public class OrdersPage {
         VBox right = createRightSection();
 
         HBox.setHgrow(left, Priority.ALWAYS);
-
         left.setMinWidth(0);
         left.setPrefWidth(490);
 
@@ -158,14 +127,9 @@ public class OrdersPage {
         main.getChildren().addAll(left, right);
 
         // Bottom Order Status
-
         HBox status = createOrderStatus();
 
-        root.getChildren().addAll(
-                heading,
-                main,
-                status
-        );
+        root.getChildren().addAll(heading, main, status);
 
         return root;
     }
@@ -173,7 +137,6 @@ public class OrdersPage {
     // ================= ITEMS SECTION =================
 
     private VBox createItemsSection() {
-
         VBox section = new VBox(6);
         section.setPadding(new Insets(9));
         section.setMinWidth(0);
@@ -205,9 +168,7 @@ public class OrdersPage {
                         "-fx-font-weight: bold;"
         );
 
-        titleRow.getChildren().addAll(
-                title, spacer, itemCountLabel
-        );
+        titleRow.getChildren().addAll(title, spacer, itemCountLabel);
 
         Separator separator = new Separator();
 
@@ -238,12 +199,7 @@ public class OrdersPage {
             }
         });
 
-        section.getChildren().addAll(
-                titleRow,
-                separator,
-                itemsContainer,
-                addMore
-        );
+        section.getChildren().addAll(titleRow, separator, itemsContainer, addMore);
 
         return section;
     }
@@ -251,15 +207,11 @@ public class OrdersPage {
     // ================= MEAL CARD =================
 
     private HBox createMealCard(CartItem item) {
-
         HBox card = new HBox(7);
         card.setAlignment(Pos.CENTER_LEFT);
         card.setPadding(new Insets(4, 3, 4, 3));
 
-        card.setStyle(
-                "-fx-border-color: transparent transparent " +
-                        BORDER + " transparent;"
-        );
+        card.setStyle("-fx-border-color: transparent transparent " + BORDER + " transparent;");
 
         ImageView image = new ImageView();
         image.setFitWidth(48);
@@ -268,11 +220,7 @@ public class OrdersPage {
 
         try {
             if (item.imageFile != null) {
-                image.setImage(new Image(
-                        getClass().getResource(
-                                "/" + item.imageFile
-                        ).toExternalForm()
-                ));
+                image.setImage(new Image(getClass().getResource("/" + item.imageFile).toExternalForm()));
             }
         } catch (Exception ignored) {
         }
@@ -280,11 +228,7 @@ public class OrdersPage {
         StackPane imageBox = new StackPane(image);
         imageBox.setMinSize(48, 45);
         imageBox.setMaxSize(48, 45);
-
-        imageBox.setStyle(
-                "-fx-background-color: " + CREAM + ";" +
-                        "-fx-background-radius: 9;"
-        );
+        imageBox.setStyle("-fx-background-color: " + CREAM + "; -fx-background-radius: 9;");
 
         VBox details = new VBox(2);
         details.setAlignment(Pos.CENTER_LEFT);
@@ -295,47 +239,23 @@ public class OrdersPage {
         name.setWrapText(true);
         name.setMaxWidth(130);
 
-        Label price = new Label(
-                String.format(
-                        java.util.Locale.US,
-                        "$%.2f",
-                        item.price
-                )
-        );
-
+        Label price = new Label(String.format(java.util.Locale.US, "$%.2f", item.price));
         price.setFont(Font.font(10));
         price.setTextFill(Color.web(TEXT));
 
-        Label lineTotal = new Label(
-                String.format(
-                        java.util.Locale.US,
-                        "$%.2f",
-                        item.price * item.quantity
-                )
-        );
-
+        Label lineTotal = new Label(String.format(java.util.Locale.US, "$%.2f", item.price * item.quantity));
         lineTotal.setFont(Font.font("Serif", 11));
         lineTotal.setTextFill(Color.web(DARK));
 
-        details.getChildren().addAll(
-                name,
-                price,
-                lineTotal
-        );
-
+        details.getChildren().addAll(name, price, lineTotal);
         HBox.setHgrow(details, Priority.ALWAYS);
 
         // Quantity Controls
-
         HBox controls = new HBox(3);
         controls.setAlignment(Pos.CENTER);
 
         Button minus = quantityButton("−");
-
-        Label quantity = new Label(
-                String.valueOf(item.quantity)
-        );
-
+        Label quantity = new Label(String.valueOf(item.quantity));
         quantity.setFont(Font.font(12));
         quantity.setTextFill(Color.web(DARK));
         quantity.setMinWidth(15);
@@ -357,23 +277,16 @@ public class OrdersPage {
             refresh();
         });
 
-        controls.getChildren().addAll(
-                minus,
-                quantity,
-                plus
-        );
+        controls.getChildren().addAll(minus, quantity, plus);
 
         Button remove = new Button("×");
         remove.setFont(Font.font(14));
-
         remove.setStyle(
                 "-fx-background-color: " + CREAM + ";" +
                         "-fx-text-fill: " + DARK + ";" +
                         "-fx-background-radius: 50%;" +
-                        "-fx-min-width: 25px;" +
-                        "-fx-min-height: 25px;" +
-                        "-fx-pref-width: 25px;" +
-                        "-fx-pref-height: 25px;" +
+                        "-fx-min-width: 25px; -fx-min-height: 25px;" +
+                        "-fx-pref-width: 25px; -fx-pref-height: 25px;" +
                         "-fx-cursor: hand;"
         );
 
@@ -382,18 +295,12 @@ public class OrdersPage {
             refresh();
         });
 
-        card.getChildren().addAll(
-                imageBox,
-                details,
-                controls,
-                remove
-        );
+        card.getChildren().addAll(imageBox, details, controls, remove);
 
         return card;
     }
 
     private Button quantityButton(String text) {
-
         Button button = new Button(text);
         button.setPrefSize(23, 23);
         button.setMinSize(23, 23);
@@ -414,17 +321,13 @@ public class OrdersPage {
     // ================= RIGHT SECTION =================
 
     private VBox createRightSection() {
-
         VBox right = new VBox(8);
         right.setMinWidth(0);
 
         VBox summary = createSummarySection();
         VBox policy = createPolicySection();
 
-        right.getChildren().addAll(
-                summary,
-                policy
-        );
+        right.getChildren().addAll(summary, policy);
 
         return right;
     }
@@ -432,7 +335,6 @@ public class OrdersPage {
     // ================= SUMMARY =================
 
     private VBox createSummarySection() {
-
         VBox summary = new VBox(7);
         summary.setPadding(new Insets(10));
 
@@ -452,21 +354,14 @@ public class OrdersPage {
         totalLabel = new Label("$0.00");
 
         HBox itemsRow = priceRow("Items", subtotalLabel);
-        HBox deliveryRow = priceRow(
-                "Delivery Fee",
-                deliveryLabel
-        );
+        HBox deliveryRow = priceRow("Delivery Fee", deliveryLabel);
 
         Separator separator = new Separator();
 
         HBox totalRow = new HBox();
         totalRow.setAlignment(Pos.CENTER_LEFT);
         totalRow.setPadding(new Insets(7));
-
-        totalRow.setStyle(
-                "-fx-background-color: " + CREAM + ";" +
-                        "-fx-background-radius: 10;"
-        );
+        totalRow.setStyle("-fx-background-color: " + CREAM + "; -fx-background-radius: 10;");
 
         Label totalTitle = new Label("▣  Total");
         totalTitle.setFont(Font.font("Serif", 15));
@@ -478,16 +373,9 @@ public class OrdersPage {
         totalLabel.setFont(Font.font("Serif", 16));
         totalLabel.setTextFill(Color.web(DARK));
 
-        totalRow.getChildren().addAll(
-                totalTitle,
-                spacer,
-                totalLabel
-        );
+        totalRow.getChildren().addAll(totalTitle, spacer, totalLabel);
 
-        createOrderButton = new Button(
-                "🛒  Create New Order   →"
-        );
-
+        createOrderButton = new Button("🛒  Create New Order   →");
         createOrderButton.setMaxWidth(Double.MAX_VALUE);
         createOrderButton.setPrefHeight(34);
         createOrderButton.setMinHeight(34);
@@ -503,20 +391,12 @@ public class OrdersPage {
 
         createOrderButton.setOnAction(e -> createOrder());
 
-        summary.getChildren().addAll(
-                title,
-                itemsRow,
-                deliveryRow,
-                separator,
-                totalRow,
-                createOrderButton
-        );
+        summary.getChildren().addAll(title, itemsRow, deliveryRow, separator, totalRow, createOrderButton);
 
         return summary;
     }
 
     private HBox priceRow(String title, Label value) {
-
         HBox row = new HBox();
         row.setAlignment(Pos.CENTER_LEFT);
 
@@ -530,11 +410,7 @@ public class OrdersPage {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        row.getChildren().addAll(
-                label,
-                spacer,
-                value
-        );
+        row.getChildren().addAll(label, spacer, value);
 
         return row;
     }
@@ -542,7 +418,6 @@ public class OrdersPage {
     // ================= DELIVERY POLICY =================
 
     private VBox createPolicySection() {
-
         VBox policy = new VBox(6);
         policy.setPadding(new Insets(10));
 
@@ -567,12 +442,7 @@ public class OrdersPage {
             label.setWrapText(true);
         }
 
-        policy.getChildren().addAll(
-                title,
-                fee,
-                time,
-                free
-        );
+        policy.getChildren().addAll(title, fee, time, free);
 
         return policy;
     }
@@ -580,7 +450,6 @@ public class OrdersPage {
     // ================= ORDER STATUS =================
 
     private HBox createOrderStatus() {
-
         HBox box = new HBox(8);
         box.setAlignment(Pos.CENTER_LEFT);
         box.setPadding(new Insets(6, 9, 6, 9));
@@ -601,11 +470,7 @@ public class OrdersPage {
         deliveryIcon.setAlignment(Pos.CENTER);
         deliveryIcon.setMinSize(35, 35);
         deliveryIcon.setMaxSize(35, 35);
-
-        deliveryIcon.setStyle(
-                "-fx-background-color: " + DARK + ";" +
-                        "-fx-background-radius: 50%;"
-        );
+        deliveryIcon.setStyle("-fx-background-color: " + DARK + "; -fx-background-radius: 50%;");
 
         VBox info = new VBox(2);
 
@@ -617,10 +482,7 @@ public class OrdersPage {
         statusLabel.setFont(Font.font(9));
         statusLabel.setTextFill(Color.web(MUTED));
 
-        info.getChildren().addAll(
-                title,
-                statusLabel
-        );
+        info.getChildren().addAll(title, statusLabel);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -638,23 +500,14 @@ public class OrdersPage {
         cancelButton.setStyle(
                 "-fx-background-color: transparent;" +
                         "-fx-border-color: #956b5d;" +
-                        "-fx-border-radius: 22;" +
-                        "-fx-background-radius: 22;" +
-                        "-fx-text-fill: #956b5d;" +
-                        "-fx-font-size: 9px;" +
-                        "-fx-padding: 5 8 5 8;" +
-                        "-fx-cursor: hand;"
+                        "-fx-border-radius: 22; -fx-background-radius: 22;" +
+                        "-fx-text-fill: #956b5d; -fx-font-size: 9px;" +
+                        "-fx-padding: 5 8 5 8; -fx-cursor: hand;"
         );
 
         cancelButton.setOnAction(e -> cancelOrder());
 
-        box.getChildren().addAll(
-                deliveryIcon,
-                info,
-                spacer,
-                progress,
-                cancelButton
-        );
+        box.getChildren().addAll(deliveryIcon, info, spacer, progress, cancelButton);
 
         return box;
     }
@@ -662,7 +515,6 @@ public class OrdersPage {
     // ================= REFRESH =================
 
     private void refresh() {
-
         if (itemsContainer == null) {
             return;
         }
@@ -673,17 +525,12 @@ public class OrdersPage {
         double subtotal = 0;
 
         for (CartItem item : cart.values()) {
-
-            itemsContainer.getChildren().add(
-                    createMealCard(item)
-            );
-
+            itemsContainer.getChildren().add(createMealCard(item));
             count += item.quantity;
             subtotal += item.price * item.quantity;
         }
 
         if (cart.isEmpty()) {
-
             Label empty = new Label(
                     "Your order is empty.\n" +
                             "Add your favorite meals to get started."
@@ -697,54 +544,26 @@ public class OrdersPage {
             empty.setPadding(new Insets(15));
 
             VBox.setVgrow(empty, Priority.ALWAYS);
-
             itemsContainer.getChildren().add(empty);
         }
 
-        itemCountLabel.setText(
-                String.format(
-                        java.util.Locale.US,
-                        "%d ITEMS",
-                        count
-                )
-        );
+        itemCountLabel.setText(String.format(java.util.Locale.US, "%d ITEMS", count));
 
         double delivery = count == 0 ? 0 : DELIVERY_FEE;
         double total = subtotal + delivery;
 
-        subtotalLabel.setText(String.format(
-                java.util.Locale.US,
-                "$%.2f",
-                subtotal
-        ));
+        subtotalLabel.setText(String.format(java.util.Locale.US, "$%.2f", subtotal));
+        deliveryLabel.setText(String.format(java.util.Locale.US, "$%.2f", delivery));
+        totalLabel.setText(String.format(java.util.Locale.US, "$%.2f", total));
 
-        deliveryLabel.setText(String.format(
-                java.util.Locale.US,
-                "$%.2f",
-                delivery
-        ));
+        createOrderButton.setDisable(cart.isEmpty() || orderCreated);
 
-        totalLabel.setText(String.format(
-                java.util.Locale.US,
-                "$%.2f",
-                total
-        ));
-
-        createOrderButton.setDisable(
-                cart.isEmpty() || orderCreated
-        );
-
-        boolean canCancel =
-                orderCreated && orderStatus.equals("Pending");
-
+        boolean canCancel = orderCreated && orderStatus.equals("Pending");
         cancelButton.setVisible(canCancel);
         cancelButton.setManaged(canCancel);
 
         if (orderCreated) {
-            statusLabel.setText(
-                    "Order #" + (orderNumber - 1) +
-                            "  •  Status: " + orderStatus
-            );
+            statusLabel.setText("Order #" + (orderNumber - 1) + "  •  Status: " + orderStatus);
         } else {
             statusLabel.setText("No active order");
         }
@@ -753,96 +572,82 @@ public class OrdersPage {
     // ================= CREATE ORDER =================
 
     private void createOrder() {
-
         if (cart.isEmpty()) {
-            showMessage(
-                    "Empty Order",
-                    "Please add at least one meal before creating an order."
-            );
+            showMessage("Empty Order", "Please add at least one meal before creating an order.");
             return;
         }
 
         double subtotal = 0;
 
         for (CartItem item : cart.values()) {
-
-            if (item.quantity <= 0 || item.price <= 0
-                    || item.name == null
-                    || item.name.trim().isEmpty()) {
-
-                showMessage(
-                        "Invalid Order",
-                        "One or more items have invalid information."
-                );
+            if (item.quantity <= 0 || item.price <= 0 || item.name == null || item.name.trim().isEmpty()) {
+                showMessage("Invalid Order", "One or more items have invalid information.");
                 return;
             }
-
             subtotal += item.price * item.quantity;
         }
 
         if (subtotal <= 0) {
-            showMessage(
-                    "Invalid Order",
-                    "The order total must be greater than zero."
-            );
+            showMessage("Invalid Order", "The order total must be greater than zero.");
             return;
         }
 
-        orderCreated = true;
-        orderStatus = "Pending";
+        try {
+            Customer customer = new Customer(1, "Midnight Roast Admin", "midnight.roast.delivery@gmail.com", "Nablus");            Restaurant restaurant = new Restaurant(1, "Midnight Roast", true, null);
 
-        showMessage(
-                "Order Created Successfully",
-                "Your order #" + orderNumber +
-                        " has been created.\nTotal: $" +
-                        String.format(
-                                java.util.Locale.US,
-                                "%.2f",
-                                subtotal + DELIVERY_FEE
-                        ) +
-                        "\nStatus: Pending"
-        );
+            OrderService orderService = new OrderService(new DeliveryService(new NotificationService()));
 
-        orderNumber++;
-        cart.clear();
+            Order order = orderService.placeOrder(orderNumber, customer, restaurant, "Nablus - Main Street");
 
-        refresh();
+            int itemId = 1;
+            for (CartItem item : cart.values()) {
+                MenuItem menuItem = new MenuItem(itemId++, item.name, item.price, true);
+                orderService.addItemToOrder(order, menuItem, item.quantity);
+            }
+
+            java.util.List<Driver> drivers = new java.util.ArrayList<>();
+            drivers.add(new Driver(1, "Ahmed Driver", "0590000000"));
+
+            orderService.confirmOrder(order, drivers);
+
+            orderCreated = true;
+            orderStatus = "Pending";
+
+            showMessage(
+                    "Order Created Successfully",
+                    "Your order #" + orderNumber +
+                            " has been created.\nTotal: $" +
+                            String.format(java.util.Locale.US, "%.2f", subtotal + DELIVERY_FEE) +
+                            "\nStatus: Pending\n(Email sent successfully to your inbox!)"
+            );
+
+            orderNumber++;
+            cart.clear();
+            refresh();
+
+        } catch (Exception ex) {
+            showMessage("Order Error", ex.getMessage());
+        }
     }
 
     // ================= CANCEL ORDER =================
 
     private void cancelOrder() {
-
         if (!orderCreated || !orderStatus.equals("Pending")) {
-            showMessage(
-                    "Cancellation Not Allowed",
-                    "This order can no longer be cancelled."
-            );
+            showMessage("Cancellation Not Allowed", "This order can no longer be cancelled.");
             return;
         }
 
-        Alert confirmation = new Alert(
-                Alert.AlertType.CONFIRMATION
-        );
-
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
         confirmation.setTitle("Cancel Order");
         confirmation.setHeaderText("Cancel your order?");
-        confirmation.setContentText(
-                "Are you sure you want to cancel this order?"
-        );
+        confirmation.setContentText("Are you sure you want to cancel this order?");
 
         confirmation.showAndWait().ifPresent(response -> {
-
             if (response == ButtonType.OK) {
-
                 orderStatus = "Cancelled";
                 orderCreated = false;
-
-                showMessage(
-                        "Order Cancelled",
-                        "Your order has been cancelled successfully."
-                );
-
+                showMessage("Order Cancelled", "Your order has been cancelled successfully.");
                 refresh();
             }
         });
@@ -851,7 +656,6 @@ public class OrdersPage {
     // ================= MESSAGE =================
 
     private void showMessage(String title, String message) {
-
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle(title);
         alert.setHeaderText(null);
@@ -862,18 +666,12 @@ public class OrdersPage {
     // ================= CART ITEM =================
 
     private static class CartItem {
-
         String name;
         double price;
         String imageFile;
         int quantity;
 
-        CartItem(
-                String name,
-                double price,
-                String imageFile,
-                int quantity
-        ) {
+        CartItem(String name, double price, String imageFile, int quantity) {
             this.name = name;
             this.price = price;
             this.imageFile = imageFile;

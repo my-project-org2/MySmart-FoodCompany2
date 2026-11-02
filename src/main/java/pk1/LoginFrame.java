@@ -3,6 +3,7 @@ package pk1;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -12,7 +13,6 @@ import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.StackPane;
 
 public class LoginFrame extends Application {
 
@@ -162,8 +162,16 @@ public class LoginFrame extends Application {
 
             stage.hide();
 
-            DashBoard dashboard = new DashBoard();
-            dashboard.showDashboard(new Stage());
+            // توجيه المدير لوحة التحكم الخاصة به
+            if ("Manager".equals(selectedAccountType)) {
+                Stage managerStage = new Stage();
+                managerStage.setTitle("Midnight Roast - Manager Dashboard");
+                managerStage.setScene(new Scene(ManagerDashboard.createView(), 760, 445));
+                managerStage.show();
+            } else {
+                DashBoard dashboard = new DashBoard();
+                dashboard.showDashboard(new Stage());
+            }
         });
 
         Label noAccount = new Label("Don't have an account?");
@@ -429,12 +437,9 @@ public class LoginFrame extends Application {
                         "-fx-background-radius: 25px;"
         );
 
-        // Success icon circle
         StackPane iconCircle = new StackPane();
-
         iconCircle.setPrefSize(75, 75);
         iconCircle.setMaxSize(75, 75);
-
         iconCircle.setStyle(
                 "-fx-background-color: " + LIGHT + ";" +
                         "-fx-background-radius: 50%;"
@@ -449,14 +454,9 @@ public class LoginFrame extends Application {
 
         iconCircle.getChildren().add(successIcon);
 
-        // Title
-        Label title = new Label(
-                "Account Created Successfully!"
-        );
-
+        Label title = new Label("Account Created Successfully!");
         title.setWrapText(true);
         title.setAlignment(Pos.CENTER);
-
         title.setStyle(
                 "-fx-font-family: 'Serif';" +
                         "-fx-font-size: 22px;" +
@@ -464,73 +464,43 @@ public class LoginFrame extends Application {
                         "-fx-text-fill: " + TEXT + ";"
         );
 
-        // Subtitle
-        Label message = new Label(
-                "Welcome to Midnight Roast!"
-        );
-
+        Label message = new Label("Welcome to Midnight Roast!");
         message.setStyle(
                 "-fx-font-size: 14px;" +
                         "-fx-text-fill: " + MUTED + ";"
         );
 
-        // Name information
         Label nameTitle = new Label("Name:");
-        nameTitle.setStyle(
-                "-fx-font-size: 12px;" +
-                        "-fx-text-fill: " + MUTED + ";"
-        );
+        nameTitle.setStyle("-fx-font-size: 12px; -fx-text-fill: " + MUTED + ";");
 
         Label nameValue = new Label(fullName);
-        nameValue.setStyle(
-                "-fx-font-size: 14px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + TEXT + ";"
-        );
+        nameValue.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + TEXT + ";");
 
         VBox nameBox = new VBox(4, nameTitle, nameValue);
         nameBox.setAlignment(Pos.CENTER_LEFT);
 
-        // Email information
         Label emailTitle = new Label("Email:");
-        emailTitle.setStyle(
-                "-fx-font-size: 12px;" +
-                        "-fx-text-fill: " + MUTED + ";"
-        );
+        emailTitle.setStyle("-fx-font-size: 12px; -fx-text-fill: " + MUTED + ";");
 
         Label emailValue = new Label(email);
-        emailValue.setStyle(
-                "-fx-font-size: 14px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + TEXT + ";"
-        );
+        emailValue.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + TEXT + ";");
 
         VBox emailBox = new VBox(4, emailTitle, emailValue);
         emailBox.setAlignment(Pos.CENTER_LEFT);
 
-        // Information card
         VBox informationBox = new VBox(13);
         informationBox.setPadding(new Insets(15, 20, 15, 20));
         informationBox.setMaxWidth(Double.MAX_VALUE);
-
         informationBox.setStyle(
                 "-fx-background-color: " + LIGHT + ";" +
                         "-fx-background-radius: 15px;"
         );
 
-        informationBox.getChildren().addAll(
-                nameBox,
-                emailBox
-        );
+        informationBox.getChildren().addAll(nameBox, emailBox);
 
-        // Continue to Login button
-        Button loginButton = new Button(
-                "Continue to Login    →"
-        );
-
+        Button loginButton = new Button("Continue to Login    →");
         loginButton.setMaxWidth(Double.MAX_VALUE);
         loginButton.setPrefHeight(46);
-
         loginButton.setStyle(
                 "-fx-background-color: " + DARK + ";" +
                         "-fx-text-fill: " + LIGHT + ";" +
@@ -554,7 +524,6 @@ public class LoginFrame extends Application {
         );
 
         Scene scene = new Scene(layout, 430, 370);
-
         successStage.setTitle("Registration Successful");
         successStage.setScene(scene);
         successStage.setResizable(false);
@@ -567,17 +536,9 @@ public class LoginFrame extends Application {
 
         ToggleGroup group = new ToggleGroup();
 
-        ToggleButton customerButton = createAccountButton(
-                "♙", "Customer", ""
-        );
-
-        ToggleButton managerButton = createAccountButton(
-                "♧", "Manager", ""
-        );
-
-        ToggleButton driverButton = createAccountButton(
-                "♧", "Delivery Driver", ""
-        );
+        ToggleButton customerButton = createAccountButton("♙", "Customer");
+        ToggleButton managerButton = createAccountButton("♧", "Manager");
+        ToggleButton driverButton = createAccountButton("♧", "Delivery Driver");
 
         customerButton.setToggleGroup(group);
         managerButton.setToggleGroup(group);
@@ -610,10 +571,8 @@ public class LoginFrame extends Application {
 
                     if (newToggle == customerButton) {
                         selectedAccountType = "Customer";
-
                     } else if (newToggle == managerButton) {
                         selectedAccountType = "Manager";
-
                     } else if (newToggle == driverButton) {
                         selectedAccountType = "Delivery Driver";
                     }
@@ -637,33 +596,29 @@ public class LoginFrame extends Application {
         root.setPrefSize(1000, 600);
         root.setMinSize(760, 540);
 
-        Image backgroundImage = new Image(
-                getClass().getResource("/background.jpeg").toExternalForm()
-        );
-
-        ImageView backgroundView = new ImageView(backgroundImage);
+        ImageView backgroundView = new ImageView();
+        if (getClass().getResource("/background.jpeg") != null) {
+            Image backgroundImage = new Image(
+                    getClass().getResource("/background.jpeg").toExternalForm()
+            );
+            backgroundView.setImage(backgroundImage);
+        }
         backgroundView.fitWidthProperty().bind(root.widthProperty());
         backgroundView.fitHeightProperty().bind(root.heightProperty());
         backgroundView.setPreserveRatio(false);
 
         HBox content = new HBox(0);
 
-        // LEFT SIDE
-
         VBox leftPane = new VBox(20);
         leftPane.setAlignment(Pos.CENTER);
         leftPane.setPadding(new Insets(35));
         leftPane.setPrefWidth(440);
         HBox.setHgrow(leftPane, Priority.ALWAYS);
-
         leftPane.setTranslateY(-100);
         leftPane.setSpacing(12);
 
         Label logoIcon = new Label("♨");
-        logoIcon.setStyle(
-                "-fx-font-size: 54px;" +
-                        "-fx-text-fill: #e6dfd5;"
-        );
+        logoIcon.setStyle("-fx-font-size: 54px; -fx-text-fill: #e6dfd5;");
 
         Label brandTitle = new Label("Smart Food Delivery");
         brandTitle.setStyle(
@@ -673,27 +628,15 @@ public class LoginFrame extends Application {
                         "-fx-text-fill: #e6dfd5;"
         );
 
-        Label brandSubtitle = new Label("");
-        brandSubtitle.setStyle(
-                "-fx-font-size: 9px;" +
-                        "-fx-text-fill: #b5a89e;"
-        );
-
         Line line1 = new Line(0, 0, 65, 0);
         Line line2 = new Line(0, 0, 65, 0);
-
         line1.setStroke(Color.web(BORDER));
         line2.setStroke(Color.web(BORDER));
 
         Label leaf = new Label("❧");
-        leaf.setStyle(
-                "-fx-font-size: 19px;" +
-                        "-fx-text-fill: #c5bba8;"
-        );
+        leaf.setStyle("-fx-font-size: 19px; -fx-text-fill: #c5bba8;");
 
-        HBox decorativeLine = new HBox(
-                12, line1, leaf, line2
-        );
+        HBox decorativeLine = new HBox(12, line1, leaf, line2);
         decorativeLine.setAlignment(Pos.CENTER);
 
         Label slogan = new Label("Good Food. Closer to You.");
@@ -703,9 +646,6 @@ public class LoginFrame extends Application {
                         "-fx-text-fill: #e6dfd5;"
         );
 
-        VBox features = new VBox(22);
-        features.setPadding(new Insets(12, 0, 0, 0));
-
         leftPane.getChildren().addAll(
                 logoIcon,
                 brandTitle,
@@ -713,316 +653,99 @@ public class LoginFrame extends Application {
                 slogan
         );
 
-        // RIGHT SIDE
-
         StackPane rightContainer = new StackPane();
         rightContainer.setPadding(new Insets(25));
-        rightContainer.setStyle(
-                "-fx-background-color: transparent;"
-        );
-
+        rightContainer.setStyle("-fx-background-color: transparent;");
         HBox.setHgrow(rightContainer, Priority.ALWAYS);
         rightContainer.setMinWidth(400);
 
         form.setMaxWidth(540);
-
         form.setStyle(
                 "-fx-background-color: #f8f4ed;" +
                         "-fx-background-radius: 28px;"
         );
 
         rightContainer.getChildren().add(form);
-
-        content.getChildren().addAll(
-                leftPane,
-                rightContainer
-        );
-
-        root.getChildren().addAll(
-                backgroundView,
-                content
-        );
+        content.getChildren().addAll(leftPane, rightContainer);
+        root.getChildren().addAll(backgroundView, content);
 
         return new Scene(root, 1000, 600);
     }
 
-    // ================= RESTAURANTS WINDOW =================
+    // ================= STYLES & HELPERS =================
 
-    private void openRestaurantsWindow() {
-
-        Stage restaurantStage = new Stage();
-
-        VBox layout = new VBox(15);
-        layout.setAlignment(Pos.CENTER);
-        layout.setPadding(new Insets(25));
-        layout.setStyle("-fx-background-color: " + CREAM + ";");
-
-        Label title = new Label("Available Restaurants");
-        title.setStyle(
+    private String fieldStyle() {
+        return "-fx-background-color: " + LIGHT + ";" +
+                "-fx-border-color: " + BORDER + ";" +
+                "-fx-border-radius: 8px;" +
+                "-fx-background-radius: 8px;" +
                 "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 22px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + TEXT + ";"
-        );
-
-        ListView<String> restaurantList = new ListView<>();
-
-        restaurantList.getItems().addAll(
-                "Midnight Roast - Coffee & Bakery",
-                "Golden Crust Pizza",
-                "Spice Route Express"
-        );
-
-        restaurantList.setPrefHeight(200);
-
-        Button selectButton = new Button("View Menu");
-        selectButton.setStyle(dashboardButtonStyle());
-
-        selectButton.setOnAction(e -> {
-
-            String selected = restaurantList.getSelectionModel()
-                    .getSelectedItem();
-
-            if (selected != null) {
-                restaurantStage.close();
-                openMenuWindow(selected);
-            } else {
-                showMessage(
-                        "Selection Error",
-                        "Please select a restaurant first."
-                );
-            }
-        });
-
-        Button backButton = new Button("Back to Dashboard");
-        backButton.setStyle(dashboardButtonStyle());
-        backButton.setOnAction(e -> restaurantStage.close());
-
-        layout.getChildren().addAll(
-                title,
-                restaurantList,
-                selectButton,
-                backButton
-        );
-
-        restaurantStage.setTitle("Midnight Roast - Restaurants");
-        restaurantStage.setScene(new Scene(layout, 450, 380));
-        restaurantStage.show();
+                "-fx-font-size: 12px;" +
+                "-fx-text-fill: " + TEXT + ";";
     }
 
-    // ================= MENU WINDOW =================
-
-    private void openMenuWindow(String restaurantName) {
-
-        Stage menuStage = new Stage();
-
-        VBox layout = new VBox(15);
-        layout.setAlignment(Pos.CENTER);
-        layout.setPadding(new Insets(25));
-        layout.setStyle("-fx-background-color: " + CREAM + ";");
-
-        Label title = new Label("Menu: " + restaurantName);
-        title.setStyle(
+    private String buttonStyle() {
+        return "-fx-background-color: " + DARK + ";" +
+                "-fx-text-fill: " + CREAM + ";" +
                 "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 18px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + TEXT + ";"
-        );
-
-        ListView<String> menuList = new ListView<>();
-
-        menuList.getItems().addAll(
-                "Signature Espresso - $4.00",
-                "Artisan Croissant - $3.50",
-                "Chocolate Lava Cake - $6.00",
-                "Iced Caramel Macchiato - $5.00"
-        );
-
-        menuList.setPrefHeight(200);
-
-        Button orderButton = new Button("Add to Cart & Order");
-        orderButton.setStyle(dashboardButtonStyle());
-
-        orderButton.setOnAction(e -> {
-
-            String selectedItem = menuList.getSelectionModel()
-                    .getSelectedItem();
-
-            if (selectedItem != null) {
-                showMessage(
-                        "Order Placed",
-                        "Successfully added:\n" +
-                                selectedItem +
-                                "\nto your cart!"
-                );
-            } else {
-                showMessage(
-                        "Selection Error",
-                        "Please select an item from the menu."
-                );
-            }
-        });
-
-        Button backButton = new Button("Back to Restaurants");
-        backButton.setStyle(dashboardButtonStyle());
-
-        backButton.setOnAction(e -> {
-            menuStage.close();
-            openRestaurantsWindow();
-        });
-
-        layout.getChildren().addAll(
-                title,
-                menuList,
-                orderButton,
-                backButton
-        );
-
-        menuStage.setTitle("Midnight Roast - Menu");
-        menuStage.setScene(new Scene(layout, 480, 400));
-        menuStage.show();
+                "-fx-font-size: 14px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 20px;" +
+                "-fx-cursor: hand;";
     }
 
-    // ================= MY ORDERS WINDOW =================
-
-    private void openMyOrdersWindow() {
-
-        Stage ordersStage = new Stage();
-
-        VBox layout = new VBox(15);
-        layout.setAlignment(Pos.CENTER);
-        layout.setPadding(new Insets(25));
-        layout.setStyle("-fx-background-color: " + CREAM + ";");
-
-        Label title = new Label("My Orders & Tracking");
-        title.setStyle(
-                "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 22px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: " + TEXT + ";"
-        );
-
-        ListView<String> ordersList = new ListView<>();
-
-        ordersList.getItems().addAll(
-                "Order #101 | Midnight Roast | Status: Out for Delivery",
-                "Order #100 | Golden Crust Pizza | Status: Delivered",
-                "Order #98 | Spice Route Express | Status: Preparing"
-        );
-
-        ordersList.setPrefHeight(200);
-
-        Button detailsButton = new Button("View Order Details");
-        detailsButton.setStyle(dashboardButtonStyle());
-
-        detailsButton.setOnAction(e -> {
-
-            String selectedOrder = ordersList.getSelectionModel()
-                    .getSelectedItem();
-
-            if (selectedOrder != null) {
-                showMessage(
-                        "Order Details",
-                        "Details for:\n" +
-                                selectedOrder +
-                                "\nEstimated delivery time: 20 mins."
-                );
-            } else {
-                showMessage(
-                        "Selection Error",
-                        "Please select an order to view details."
-                );
-            }
-        });
-
-        Button backButton = new Button("Back to Dashboard");
-        backButton.setStyle(dashboardButtonStyle());
-        backButton.setOnAction(e -> ordersStage.close());
-
-        layout.getChildren().addAll(
-                title,
-                ordersList,
-                detailsButton,
-                backButton
-        );
-
-        ordersStage.setTitle("Midnight Roast - My Orders");
-        ordersStage.setScene(new Scene(layout, 500, 380));
-        ordersStage.show();
-    }
-
-    // ================= CREATE FEATURE =================
-
-    private HBox createFeature(
-            String symbol,
-            String title,
-            String description
+    private void updateAccountButtonStyle(
+            ToggleButton customer,
+            ToggleButton manager,
+            ToggleButton driver
     ) {
+        String baseStyle = "-fx-background-radius: 12px; -fx-cursor: hand; -fx-background-color: ";
 
-        Label icon = new Label(symbol);
-        icon.setAlignment(Pos.CENTER);
-        icon.setMinSize(43, 43);
+        if (customer.isSelected()) {
+            customer.setStyle(baseStyle + DARK + ";");
+            setToggleTextColor(customer, CREAM);
+        } else {
+            customer.setStyle(baseStyle + LIGHT + "; -fx-border-color: " + BORDER + "; -fx-border-radius: 12px;");
+            setToggleTextColor(customer, TEXT);
+        }
 
-        icon.setStyle(
-                "-fx-border-color: #8c7d75;" +
-                        "-fx-border-radius: 25px;" +
-                        "-fx-background-radius: 25px;" +
-                        "-fx-text-fill: #e6dfd5;" +
-                        "-fx-font-size: 23px;"
-        );
+        if (manager.isSelected()) {
+            manager.setStyle(baseStyle + DARK + ";");
+            setToggleTextColor(manager, CREAM);
+        } else {
+            manager.setStyle(baseStyle + LIGHT + "; -fx-border-color: " + BORDER + "; -fx-border-radius: 12px;");
+            setToggleTextColor(manager, TEXT);
+        }
 
-        Label featureTitle = new Label(title);
-        featureTitle.setStyle(
-                "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 14px;" +
-                        "-fx-text-fill: #e6dfd5;"
-        );
-
-        Label featureDescription = new Label(description);
-        featureDescription.setStyle(
-                "-fx-font-size: 10px;" +
-                        "-fx-text-fill: #b5a89e;"
-        );
-
-        VBox textBox = new VBox(
-                4, featureTitle, featureDescription
-        );
-
-        textBox.setAlignment(Pos.CENTER);
-        featureTitle.setAlignment(Pos.CENTER);
-        featureDescription.setAlignment(Pos.CENTER);
-
-        HBox featureRow = new HBox(15, icon, textBox);
-        featureRow.setAlignment(Pos.CENTER);
-
-        return featureRow;
+        if (driver.isSelected()) {
+            driver.setStyle(baseStyle + DARK + ";");
+            setToggleTextColor(driver, CREAM);
+        } else {
+            driver.setStyle(baseStyle + LIGHT + "; -fx-border-color: " + BORDER + "; -fx-border-radius: 12px;");
+            setToggleTextColor(driver, TEXT);
+        }
     }
 
-    // ================= ACCOUNT TYPE BUTTON =================
+    private void setToggleTextColor(ToggleButton btn, String colorHex) {
+        Node content = btn.getGraphic();
+        if (content instanceof VBox) {
+            for (Node node : ((VBox) content).getChildren()) {
+                if (node instanceof Label) {
+                    Label label = (Label) node;
+                    label.setStyle(label.getStyle().replaceAll("-fx-text-fill: [^;]+;", "") + "-fx-text-fill: " + colorHex + ";");
+                }
+            }
+        }
+    }
 
-    private ToggleButton createAccountButton(
-            String symbol,
-            String title,
-            String description
-    ) {
-
+    private ToggleButton createAccountButton(String symbol, String title) {
         Label icon = new Label(symbol);
         icon.setStyle("-fx-font-size: 25px;");
 
         Label titleLabel = new Label(title);
-        titleLabel.setStyle(
-                "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 12px;"
-        );
+        titleLabel.setStyle("-fx-font-family: 'Serif'; -fx-font-size: 12px;");
 
-        Label descriptionLabel = new Label(description);
-        descriptionLabel.setWrapText(true);
-        descriptionLabel.setMaxWidth(95);
-        descriptionLabel.setStyle("-fx-font-size: 9px;");
-
-        VBox content = new VBox(
-                5, icon, titleLabel, descriptionLabel
-        );
+        VBox content = new VBox(5, icon, titleLabel);
         content.setAlignment(Pos.CENTER);
 
         ToggleButton button = new ToggleButton();
@@ -1039,97 +762,11 @@ public class LoginFrame extends Application {
         return button;
     }
 
-    // ================= UPDATE ACCOUNT BUTTON STYLE =================
-
-    private void updateAccountButtonStyle(
-            ToggleButton customer,
-            ToggleButton manager,
-            ToggleButton driver
-    ) {
-
-        ToggleButton[] buttons = {
-                customer, manager, driver
-        };
-
-        for (ToggleButton button : buttons) {
-
-            boolean selected = button.isSelected();
-
-            String background = selected ? DARK : "#d1c3b6";
-            String foreground = selected ? "#e6dfd5" : TEXT;
-            String border = selected ? "#e6dfd5" : CREAM;
-
-            button.setStyle(
-                    "-fx-background-color: " + background + ";" +
-                            "-fx-text-fill: " + foreground + ";" +
-                            "-fx-border-color: " + border + ";" +
-                            "-fx-border-width: " + (selected ? "2" : "1") + ";" +
-                            "-fx-border-radius: 12px;" +
-                            "-fx-background-radius: 12px;"
-            );
-
-            if (button.getGraphic() instanceof VBox) {
-
-                VBox content = (VBox) button.getGraphic();
-
-                for (javafx.scene.Node node : content.getChildren()) {
-
-                    if (node instanceof Label) {
-                        ((Label) node).setTextFill(
-                                Color.web(foreground)
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    // ================= FIELD STYLE =================
-
-    private String fieldStyle() {
-        return
-                "-fx-background-color: " + LIGHT + ";" +
-                        "-fx-background-radius: 10px;" +
-                        "-fx-border-color: " + BORDER + ";" +
-                        "-fx-border-radius: 10px;" +
-                        "-fx-padding: 10px;" +
-                        "-fx-prompt-text-fill: #8c7d75;" +
-                        "-fx-text-fill: " + TEXT + ";";
-    }
-
-    // ================= BUTTON STYLE =================
-
-    private String buttonStyle() {
-        return
-                "-fx-background-color: " + DARK + ";" +
-                        "-fx-text-fill: #e6dfd5;" +
-                        "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 15px;" +
-                        "-fx-background-radius: 22px;" +
-                        "-fx-cursor: hand;";
-    }
-
-    private String dashboardButtonStyle() {
-        return
-                "-fx-background-color: " + DARK + ";" +
-                        "-fx-text-fill: #e6dfd5;" +
-                        "-fx-background-radius: 10px;" +
-                        "-fx-padding: 10px 20px;" +
-                        "-fx-cursor: hand;";
-    }
-
-    // ================= SHOW MESSAGE =================
-
     private void showMessage(String title, String message) {
-
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
-    }
-
-    public static void main(String[] args) {
-        launch(args);
     }
 }

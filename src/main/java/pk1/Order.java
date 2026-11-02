@@ -45,4 +45,7 @@ public class Order {
         }
         return total;
     }
+    public double getTotalAmount() {
+        return calculateTotal();
+    }
 }
