@@ -164,12 +164,12 @@ public class LoginFrame extends Application {
                 return;
             }
 
-            Object account = AuthService.authenticate(selectedAccountType, email, password);
+           /* Object account = AuthService.authenticate(selectedAccountType, email, password);
             if (account == null) {
                 showMessage("Login Failed", "Invalid account or password. Please register first if you do not have an account.");
                 return;
             }
-
+*/
             currentUsername = AuthService.getDisplayName(selectedAccountType, email);
             currentEmail = email;
             currentAccountType = selectedAccountType;

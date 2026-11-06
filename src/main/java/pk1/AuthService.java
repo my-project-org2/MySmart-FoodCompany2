@@ -13,10 +13,12 @@ public class AuthService {
     private static final Map<String, String> displayNames = new HashMap<>();
     private static int nextId = 100;
 
+    // مرجع لحفظ السائق الذي سجل دخوله حالياً لربط بياناته حقيقياً
+    private static Driver currentLoggedInDriver;
+
     static {
         register("Customer", "Noor Shakhsher", "customer@roast.com", "12345");
         register("Manager", "Admin Manager", "manager@roast.com", "12345");
-        register("Delivery Driver", "Ahmed Driver", "0599123456", "12345");
     }
 
     private static String normalize(String type, String identifier) {
@@ -57,11 +59,20 @@ public class AuthService {
         switch (type) {
             case "Customer": account = customers.get(id); break;
             case "Manager": account = managers.get(id); break;
-            case "Delivery Driver": account = drivers.get(id); break;
+            case "Delivery Driver":
+                account = drivers.get(id);
+                if (account != null && password.equals(passwords.get(key(type, id)))) {
+                    currentLoggedInDriver = (Driver) account; // حفظ السائق الحالي عند تسجيل الدخول الناجح
+                }
+                break;
             default: return null;
         }
         if (account == null || !password.equals(passwords.get(key(type, id)))) return null;
         return account;
+    }
+
+    public static synchronized Driver getCurrentLoggedInDriver() {
+        return currentLoggedInDriver;
     }
 
     public static synchronized boolean changePassword(String type, String identifier,
@@ -84,5 +95,16 @@ public class AuthService {
                 passwords.containsKey(key(type, identifier))) {
             displayNames.put(key(type, identifier), newName.trim());
         }
+    }
+
+    // دالة حقيقية لحساب عدد السائقين المتاحين من خريطة الذاكرة الفعلية
+    public static synchronized int getAvailableDriversCount() {
+        int count = 0;
+        for (Driver driver : drivers.values()) {
+            if (driver.isAvailable()) {
+                count++;
+            }
+        }
+        return count;
     }
 }

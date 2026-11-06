@@ -1,6 +1,5 @@
 package pk1;
 
-import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
@@ -13,7 +12,6 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,7 +20,6 @@ public class DeliveryDriverDashboard {
     // ================= COLORS =================
 
     private final String DARK = "#3b302a";
-    private final String DARK2 = "#4a382b";
     private final String CREAM = "#f2e5d7";
     private final String LIGHT = "#fff8f0";
     private final String BORDER = "#d6c2ae";
@@ -32,16 +29,18 @@ public class DeliveryDriverDashboard {
     private final String RED = "#a64c3c";
     private final String GOLD = "#bd8950";
 
-    // ================= DRIVER DATA =================
+    // ================= DRIVER DATA (Real Connection) =================
 
-    private String driverName = "Driver";
+    private String driverName = LoginFrame.currentUsername;
     private String vehicleType = "Car";
     private String driverStatus = "Available";
-    private String selectedOrderType = "Express";
 
-    private int completedDeliveries = 12;
-    private double driverRating = 4.8;
-    private double onlineHours = 5.75;
+    private int completedDeliveries = 0;
+
+    // جلب كائن السائق الحقيقي المسجل حالياً من AuthService بدلاً من إنشاء كائن وهمي منفصل
+    private final Driver currentDriverInstance = AuthService.getCurrentLoggedInDriver() != null ?
+            AuthService.getCurrentLoggedInDriver() :
+            new Driver(1, driverName != null && !driverName.isEmpty() ? driverName : "Driver", "0590000000");
 
     private final double BASE_FEE = 2.50;
     private final double PRICE_PER_KM = 1.00;
@@ -53,22 +52,19 @@ public class DeliveryDriverDashboard {
     // ================= UI ELEMENTS =================
 
     private Stage mainStage;
+    private BorderPane rootLayout;
 
     private Label statusLabel;
     private Label statusDot;
-    private Label vehicleLabel;
-    private Label feeLabel;
-    private Label distanceLabel;
     private Label totalFeeLabel;
+    private Label feeLabel;
     private Label peakLabel;
     private Label availableCountLabel;
     private Label completedCountLabel;
     private Label ratingLabel;
-    private Label currentOrderLabel;
 
     private VBox availableOrdersBox;
     private VBox currentOrdersBox;
-    private VBox mainContent;
 
     private TextField distanceField;
 
@@ -76,28 +72,40 @@ public class DeliveryDriverDashboard {
     private Button availableButton;
     private Button busyButton;
 
+    private Button dashboardBtn;
+    private Button deliveriesBtn;
+    private Button statusSideBtn;
+    private Button profileBtn;
+    private Button settingsBtn;
+
     private ToggleGroup vehicleGroup;
     private ToggleGroup orderTypeGroup;
 
     // ================= CONSTRUCTOR =================
 
     public DeliveryDriverDashboard() {
+        if (driverName == null || driverName.trim().isEmpty()) {
+            driverName = "Driver";
+        }
+        // ضبط حالة السائق الافتراضية لتكون متاحاً حقيقياً في النظام عند الدخول
+        if (currentDriverInstance != null) {
+            currentDriverInstance.setAvailable(true);
+        }
         loadSampleOrders();
     }
 
     // ================= OPEN DASHBOARD =================
 
     public void showDashboard(Stage stage) {
-
         this.mainStage = stage;
 
-        BorderPane root = new BorderPane();
-        root.setStyle("-fx-background-color: " + CREAM + ";");
+        rootLayout = new BorderPane();
+        rootLayout.setStyle("-fx-background-color: " + CREAM + ";");
 
-        root.setLeft(createSidebar());
-        root.setCenter(createMainArea());
+        rootLayout.setLeft(createSidebar());
+        rootLayout.setCenter(createMainArea());
 
-        Scene scene = new Scene(root, 1450, 900);
+        Scene scene = new Scene(rootLayout, 1450, 900);
 
         stage.setTitle("Midnight Roast - Delivery Driver Dashboard");
         stage.setMinWidth(1100);
@@ -112,13 +120,12 @@ public class DeliveryDriverDashboard {
     // ================= SAMPLE ORDERS =================
 
     private void loadSampleOrders() {
-
         availableOrders.clear();
 
         availableOrders.add(new DeliveryOrder(
                 1055,
                 "Golden Crust Pizza",
-                "456 Foodie Ave, Ramallah",
+                "456 Foodie Ave, Nablus",
                 3.2,
                 20,
                 "Express"
@@ -127,7 +134,7 @@ public class DeliveryDriverDashboard {
         availableOrders.add(new DeliveryOrder(
                 1056,
                 "Spice Route Express",
-                "789 Spice Street, Ramallah",
+                "789 Spice Street, Nablus",
                 5.4,
                 30,
                 "Regular"
@@ -136,7 +143,7 @@ public class DeliveryDriverDashboard {
         availableOrders.add(new DeliveryOrder(
                 1057,
                 "Midnight Roast - Coffee & Bakery",
-                "123 Main Street, Ramallah",
+                "123 Main Street, Nablus",
                 2.1,
                 15,
                 "Scheduled"
@@ -147,7 +154,7 @@ public class DeliveryDriverDashboard {
         currentOrders.add(new DeliveryOrder(
                 1054,
                 "Midnight Roast - Coffee & Bakery",
-                "123 Main Street, Ramallah",
+                "123 Main Street, Nablus",
                 2.1,
                 12,
                 "Express"
@@ -157,13 +164,10 @@ public class DeliveryDriverDashboard {
     // ================= SIDEBAR =================
 
     private VBox createSidebar() {
-
         VBox sidebar = new VBox(22);
         sidebar.setPadding(new Insets(35, 20, 25, 20));
         sidebar.setPrefWidth(270);
-        sidebar.setStyle(
-                "-fx-background-color: " + DARK + ";"
-        );
+        sidebar.setStyle("-fx-background-color: " + DARK + ";");
 
         Label logoIcon = new Label("♧");
         logoIcon.setFont(Font.font(65));
@@ -177,7 +181,6 @@ public class DeliveryDriverDashboard {
         subtitle.setFont(Font.font(10));
         subtitle.setTextFill(Color.web("#e4d4c4"));
 
-
         Label slogan = new Label("Good Food. Closer to You.");
         slogan.setFont(Font.font("Georgia", 15));
         slogan.setTextFill(Color.web(CREAM));
@@ -190,44 +193,41 @@ public class DeliveryDriverDashboard {
         Separator separator = new Separator();
         separator.setStyle("-fx-background-color: #806b58;");
 
-        Button dashboardBtn = sidebarButton("▣   Dashboard", true);
-        Button deliveriesBtn = sidebarButton("□   My Deliveries", false);
-        Button statusBtn = sidebarButton("✓   Update Status", false);
-        Button profileBtn = sidebarButton("♙   Profile", false);
-        Button settingsBtn = sidebarButton("⚙   Settings", false);
+        dashboardBtn = createMenuButton("▣   Dashboard", true);
+        deliveriesBtn = createMenuButton("□   My Deliveries", false);
+        statusSideBtn = createMenuButton("✓   Update Status", false);
+        profileBtn = createMenuButton("♙   Profile", false);
+        settingsBtn = createMenuButton("⚙   Settings", false);
 
-        dashboardBtn.setOnAction(e ->
-                showMessage("Dashboard", "You are already on the dashboard.")
-        );
+        dashboardBtn.setOnAction(e -> {
+            selectMenu(dashboardBtn);
+            showDashboardHome();
+        });
 
         deliveriesBtn.setOnAction(e -> {
-            currentOrdersBox.getChildren().get(0).requestFocus();
-            currentOrdersBox.getChildren().get(0).setStyle(
-                    "-fx-background-color: #f7e5d2;"
-            );
+            selectMenu(deliveriesBtn);
+            showDeliveriesView();
         });
 
-        statusBtn.setOnAction(e -> {
-            setDriverStatus(
-                    driverStatus.equals("Available") ? "Busy" : "Available"
-            );
+        statusSideBtn.setOnAction(e -> {
+            selectMenu(statusSideBtn);
+            setDriverStatus(driverStatus.equals("Available") ? "Busy" : "Available");
         });
 
-        profileBtn.setOnAction(e ->
-                showMessage("Driver Profile",
-                        "Name: " + driverName +
-                                "\nVehicle: " + vehicleType +
-                                "\nRating: " + driverRating)
-        );
+        profileBtn.setOnAction(e -> {
+            selectMenu(profileBtn);
+            showProfileView();
+        });
 
-        settingsBtn.setOnAction(e ->
-                showMessage("Settings", "Driver settings")
-        );
+        settingsBtn.setOnAction(e -> {
+            selectMenu(settingsBtn);
+            showSettingsView();
+        });
 
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        Button logout = sidebarButton("⇥   Log Out", false);
+        Button logout = createMenuButton("⇥   Log Out", false);
         logout.setStyle(
                 "-fx-background-color: transparent;" +
                         "-fx-text-fill: #f2e5d7;" +
@@ -235,17 +235,28 @@ public class DeliveryDriverDashboard {
                         "-fx-border-radius: 25;" +
                         "-fx-background-radius: 25;" +
                         "-fx-font-size: 15;" +
-                        "-fx-padding: 12;"
+                        "-fx-padding: 12;" +
+                        "-fx-cursor: hand;"
         );
 
         logout.setOnAction(e -> {
             Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
             alert.setTitle("Log Out");
             alert.setHeaderText("Are you sure you want to log out?");
-
             alert.showAndWait().ifPresent(result -> {
                 if (result == ButtonType.OK) {
-                    mainStage.close();
+                    try {
+                        // عند تسجيل الخروج، نجعل السائق غير متاح في النظام ليتحدث عداد المدير فوراً
+                        if (currentDriverInstance != null) {
+                            currentDriverInstance.setAvailable(false);
+                        }
+                        mainStage.close();
+                        Stage loginStage = new Stage();
+                        LoginFrame loginFrame = new LoginFrame();
+                        loginFrame.start(loginStage);
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
                 }
             });
         });
@@ -256,7 +267,7 @@ public class DeliveryDriverDashboard {
                 separator,
                 dashboardBtn,
                 deliveriesBtn,
-                statusBtn,
+                statusSideBtn,
                 profileBtn,
                 settingsBtn,
                 spacer,
@@ -266,51 +277,123 @@ public class DeliveryDriverDashboard {
         return sidebar;
     }
 
-    private Button sidebarButton(String text, boolean selected) {
-
+    private Button createMenuButton(String text, boolean selected) {
         Button button = new Button(text);
         button.setMaxWidth(Double.MAX_VALUE);
         button.setAlignment(Pos.CENTER_LEFT);
         button.setPadding(new Insets(15, 15, 15, 20));
+        setMenuButtonStyle(button, selected);
+        return button;
+    }
 
+    private void setMenuButtonStyle(Button button, boolean selected) {
         if (selected) {
             button.setStyle(
                     "-fx-background-color: " + CREAM + ";" +
                             "-fx-text-fill: " + DARK + ";" +
                             "-fx-background-radius: 30;" +
-                            "-fx-font-size: 16;" +
-                            "-fx-font-weight: bold;"
+                            "-fx-font-size: 15;" +
+                            "-fx-font-weight: bold;" +
+                            "-fx-cursor: hand;"
             );
         } else {
             button.setStyle(
                     "-fx-background-color: transparent;" +
                             "-fx-text-fill: " + CREAM + ";" +
-                            "-fx-font-size: 16;"
+                            "-fx-font-size: 15;" +
+                            "-fx-cursor: hand;"
             );
         }
+    }
 
-        return button;
+    private void selectMenu(Button selectedButton) {
+        Button[] buttons = {dashboardBtn, deliveriesBtn, statusSideBtn, profileBtn, settingsBtn};
+        for (Button btn : buttons) {
+            if (btn != null) {
+                setMenuButtonStyle(btn, btn == selectedButton);
+            }
+        }
+    }
+
+    // ================= NAVIGATION VIEWS =================
+
+    private void showDashboardHome() {
+        rootLayout.setCenter(createMainArea());
+        refreshDashboard();
+    }
+
+    private void showDeliveriesView() {
+        VBox deliveriesView = new VBox(20);
+        deliveriesView.setPadding(new Insets(25));
+        deliveriesView.setStyle("-fx-background-color: " + CREAM + ";");
+
+        Label title = sectionTitle("📦 Active & Current Deliveries Management");
+        deliveriesView.getChildren().addAll(title, createCurrentOrdersSection(), createAvailableOrdersSection());
+
+        ScrollPane scroll = new ScrollPane(deliveriesView);
+        scroll.setFitToWidth(true);
+        scroll.setStyle("-fx-background: " + CREAM + "; -fx-background-color: " + CREAM + ";");
+        rootLayout.setCenter(scroll);
+    }
+
+    private void showProfileView() {
+        VBox profileView = new VBox(15);
+        profileView.setPadding(new Insets(30));
+        profileView.setStyle("-fx-background-color: " + LIGHT + "; -fx-background-radius: 20;");
+
+        Label title = sectionTitle("♙ Driver Profile Details");
+        Label nameLbl = new Label("Driver Name: " + driverName);
+        Label vehicleLbl = new Label("Assigned Vehicle: " + vehicleType);
+        Label ratingLbl = new Label("Current Rating: " + currentDriverInstance.getRating() + " ★");
+        Label completedLbl = new Label("Total Completed Deliveries: " + completedDeliveries);
+
+        for (Label l : new Label[]{nameLbl, vehicleLbl, ratingLbl, completedLbl}) {
+            l.setFont(Font.font("Georgia", 16));
+            l.setTextFill(Color.web(TEXT));
+        }
+
+        profileView.getChildren().addAll(title, new Separator(), nameLbl, vehicleLbl, ratingLbl, completedLbl);
+
+        VBox container = new VBox(profileView);
+        container.setPadding(new Insets(30));
+        container.setStyle("-fx-background-color: " + CREAM + ";");
+        rootLayout.setCenter(container);
+    }
+
+    private void showSettingsView() {
+        VBox settingsView = new VBox(15);
+        settingsView.setPadding(new Insets(30));
+        settingsView.setStyle("-fx-background-color: " + LIGHT + "; -fx-background-radius: 20;");
+
+        Label title = sectionTitle("⚙ Driver Preferences & Settings");
+        CheckBox notifications = new CheckBox("Enable Push Notifications for New Orders");
+        notifications.setSelected(true);
+        notifications.setFont(Font.font("Georgia", 14));
+
+        CheckBox darkModeSound = new CheckBox("Sound Alerts on Order Arrival");
+        darkModeSound.setSelected(true);
+        darkModeSound.setFont(Font.font("Georgia", 14));
+
+        settingsView.getChildren().addAll(title, new Separator(), notifications, darkModeSound);
+
+        VBox container = new VBox(settingsView);
+        container.setPadding(new Insets(30));
+        container.setStyle("-fx-background-color: " + CREAM + ";");
+        rootLayout.setCenter(container);
     }
 
     // ================= MAIN AREA =================
 
     private Parent createMainArea() {
-
         VBox container = new VBox(0);
         container.setStyle("-fx-background-color: " + CREAM + ";");
-
-        container.getChildren().addAll(
-                createTopBar(),
-                createScrollableDashboard()
-        );
-
+        container.getChildren().addAll(createTopBar(), createScrollableDashboard());
         return container;
     }
 
     // ================= TOP BAR =================
 
     private HBox createTopBar() {
-
         HBox top = new HBox();
         top.setPadding(new Insets(15, 30, 15, 30));
         top.setAlignment(Pos.CENTER_LEFT);
@@ -344,19 +427,17 @@ public class DeliveryDriverDashboard {
         userBox.setAlignment(Pos.CENTER);
 
         top.getChildren().addAll(titleBox, spacer, userBox);
-
         return top;
     }
 
     // ================= SCROLLABLE DASHBOARD =================
 
     private ScrollPane createScrollableDashboard() {
+        VBox mainContentArea = new VBox(18);
+        mainContentArea.setPadding(new Insets(20));
+        mainContentArea.setStyle("-fx-background-color: " + CREAM + ";");
 
-        mainContent = new VBox(18);
-        mainContent.setPadding(new Insets(20));
-        mainContent.setStyle("-fx-background-color: " + CREAM + ";");
-
-        mainContent.getChildren().addAll(
+        mainContentArea.getChildren().addAll(
                 createWelcomeSection(),
                 createStatistics(),
                 createConfigurationRow(),
@@ -364,20 +445,15 @@ public class DeliveryDriverDashboard {
                 createDeliveriesSection()
         );
 
-        ScrollPane scroll = new ScrollPane(mainContent);
+        ScrollPane scroll = new ScrollPane(mainContentArea);
         scroll.setFitToWidth(true);
-        scroll.setStyle(
-                "-fx-background: " + CREAM + ";" +
-                        "-fx-background-color: " + CREAM + ";"
-        );
-
+        scroll.setStyle("-fx-background: " + CREAM + "; -fx-background-color: " + CREAM + ";");
         return scroll;
     }
 
     // ================= WELCOME SECTION =================
 
     private VBox createWelcomeSection() {
-
         VBox welcome = new VBox(15);
         welcome.setPadding(new Insets(30));
         welcome.setMinHeight(190);
@@ -392,9 +468,7 @@ public class DeliveryDriverDashboard {
         heading.setFont(Font.font("Georgia", FontWeight.BOLD, 35));
         heading.setTextFill(Color.web(TEXT));
 
-        Label description = new Label(
-                "Deliver great food, make customers happy."
-        );
+        Label description = new Label("Deliver great food, make customers happy.");
         description.setFont(Font.font("Georgia", 19));
         description.setTextFill(Color.web(MUTED));
 
@@ -403,30 +477,18 @@ public class DeliveryDriverDashboard {
 
         statusDot = new Label("●");
         statusDot.setFont(Font.font(18));
+        statusDot.setTextFill(Color.web(driverStatus.equals("Available") ? GREEN : RED));
 
-        statusLabel = new Label("Status: Available");
+        statusLabel = new Label("Status: " + driverStatus);
         statusLabel.setFont(Font.font(17));
         statusLabel.setTextFill(Color.web(TEXT));
 
-        statusButton = new Button("Available  ▼");
+        statusButton = new Button(driverStatus + "  ▼");
         statusButton.setStyle(buttonStyle(DARK, LIGHT));
-        statusButton.setOnAction(e -> {
-            setDriverStatus(
-                    driverStatus.equals("Available") ? "Busy" : "Available"
-            );
-        });
+        statusButton.setOnAction(e -> setDriverStatus(driverStatus.equals("Available") ? "Busy" : "Available"));
 
-        statusArea.getChildren().addAll(
-                statusDot,
-                statusLabel,
-                statusButton
-        );
-
-        welcome.getChildren().addAll(
-                heading,
-                description,
-                statusArea
-        );
+        statusArea.getChildren().addAll(statusDot, statusLabel, statusButton);
+        welcome.getChildren().addAll(heading, description, statusArea);
 
         return welcome;
     }
@@ -434,31 +496,22 @@ public class DeliveryDriverDashboard {
     // ================= STATISTICS =================
 
     private HBox createStatistics() {
-
         HBox row = new HBox(15);
 
-        availableCountLabel = new Label();
-        completedCountLabel = new Label();
-        ratingLabel = new Label();
+        availableCountLabel = new Label("0");
+        completedCountLabel = new Label(completedDeliveries + "\nDeliveries");
+        ratingLabel = new Label(currentDriverInstance.getRating() + "\nRating");
 
         row.getChildren().addAll(
-                statisticCard("□", "Available Deliveries",
-                        availableCountLabel),
-                statisticCard("✓", "Completed Deliveries",
-                        completedCountLabel),
-                statisticCard("☆", "Driver Rating",
-                        ratingLabel)
+                statisticCard("□", "Available Deliveries", availableCountLabel),
+                statisticCard("✓", "Completed Deliveries", completedCountLabel),
+                statisticCard("☆", "Driver Rating", ratingLabel)
         );
 
         return row;
     }
 
-    private VBox statisticCard(
-            String icon,
-            String title,
-            Label valueLabel
-    ) {
-
+    private VBox statisticCard(String icon, String title, Label valueLabel) {
         VBox card = new VBox(10);
 
         Label iconLabel = new Label(icon);
@@ -486,24 +539,15 @@ public class DeliveryDriverDashboard {
     // ================= CONFIGURATION ROW =================
 
     private HBox createConfigurationRow() {
-
         HBox row = new HBox(15);
-
-        row.getChildren().addAll(
-                createVehicleSection(),
-                createDeliveryFeeSection(),
-                createPeakHoursSection()
-        );
-
+        row.getChildren().addAll(createVehicleSection(), createDeliveryFeeSection(), createPeakHoursSection());
         return row;
     }
 
     // ================= VEHICLE TYPE =================
 
     private VBox createVehicleSection() {
-
         VBox card = createCard();
-
         Label title = sectionTitle("♧   Vehicle Type");
 
         vehicleGroup = new ToggleGroup();
@@ -516,16 +560,13 @@ public class DeliveryDriverDashboard {
         car.setSelected(true);
 
         HBox choices = new HBox(8, car, motorcycle, bicycle, electric);
-
         card.getChildren().addAll(title, choices);
-
         HBox.setHgrow(card, Priority.ALWAYS);
 
         return card;
     }
 
     private ToggleButton vehicleButton(String icon, String name) {
-
         ToggleButton button = new ToggleButton(icon + "\n" + name);
         button.setToggleGroup(vehicleGroup);
         button.setPrefWidth(115);
@@ -538,11 +579,11 @@ public class DeliveryDriverDashboard {
                         "-fx-border-color: " + BORDER + ";" +
                         "-fx-border-radius: 15;" +
                         "-fx-background-radius: 15;" +
-                        "-fx-font-size: 13;"
+                        "-fx-font-size: 13;" +
+                        "-fx-cursor: hand;"
         );
 
         button.setOnAction(e -> {
-
             if (button.isSelected()) {
                 vehicleType = name;
                 updateVehicleSelection();
@@ -553,11 +594,8 @@ public class DeliveryDriverDashboard {
     }
 
     private void updateVehicleSelection() {
-
         for (Toggle toggle : vehicleGroup.getToggles()) {
-
             ToggleButton button = (ToggleButton) toggle;
-
             if (button.isSelected()) {
                 button.setStyle(
                         "-fx-background-color: " + DARK + ";" +
@@ -565,7 +603,8 @@ public class DeliveryDriverDashboard {
                                 "-fx-border-color: " + GOLD + ";" +
                                 "-fx-border-radius: 15;" +
                                 "-fx-background-radius: 15;" +
-                                "-fx-font-weight: bold;"
+                                "-fx-font-weight: bold;" +
+                                "-fx-cursor: hand;"
                 );
             } else {
                 button.setStyle(
@@ -573,7 +612,8 @@ public class DeliveryDriverDashboard {
                                 "-fx-text-fill: " + TEXT + ";" +
                                 "-fx-border-color: " + BORDER + ";" +
                                 "-fx-border-radius: 15;" +
-                                "-fx-background-radius: 15;"
+                                "-fx-background-radius: 15;" +
+                                "-fx-cursor: hand;"
                 );
             }
         }
@@ -582,9 +622,7 @@ public class DeliveryDriverDashboard {
     // ================= DELIVERY FEE =================
 
     private VBox createDeliveryFeeSection() {
-
         VBox card = createCard();
-
         Label title = sectionTitle("♙   Delivery Fee");
 
         Label base = new Label("$2.50 Base Fee");
@@ -620,65 +658,39 @@ public class DeliveryDriverDashboard {
         feeLabel = new Label("Base: $2.50 + Distance: $3.20");
         feeLabel.setTextFill(Color.web(MUTED));
 
-        card.getChildren().addAll(
-                title,
-                priceRow,
-                inputRow,
-                totalFeeLabel,
-                feeLabel
-        );
-
+        card.getChildren().addAll(title, priceRow, inputRow, totalFeeLabel, feeLabel);
         HBox.setHgrow(card, Priority.ALWAYS);
 
         return card;
     }
 
     private void calculateDeliveryFee() {
-
         try {
-
             double distance = Double.parseDouble(distanceField.getText());
-
             if (distance < 0) {
                 throw new NumberFormatException();
             }
 
             double total = BASE_FEE + (distance * PRICE_PER_KM);
-
             boolean peak = isPeakHour();
 
             if (peak) {
                 total += total * PEAK_PERCENTAGE;
             }
 
-            totalFeeLabel.setText(
-                    String.format("Total: $%.2f", total)
-            );
-
-            feeLabel.setText(
-                    String.format(
-                            "Base: $%.2f + Distance: $%.2f%s",
-                            BASE_FEE,
-                            distance * PRICE_PER_KM,
-                            peak ? " + 30% Peak Charge" : ""
-                    )
-            );
+            totalFeeLabel.setText(String.format("Total: $%.2f", total));
+            feeLabel.setText(String.format("Base: $%.2f + Distance: $%.2f%s",
+                    BASE_FEE, distance * PRICE_PER_KM, peak ? " + 30% Peak Charge" : ""));
 
         } catch (NumberFormatException ex) {
-
-            showMessage(
-                    "Invalid Distance",
-                    "Please enter a valid distance greater than or equal to zero."
-            );
+            showMessage("Invalid Distance", "Please enter a valid distance greater than or equal to zero.");
         }
     }
 
     // ================= PEAK HOURS =================
 
     private VBox createPeakHoursSection() {
-
         VBox card = createCard();
-
         Label title = sectionTitle("◷   Peak Hours");
 
         Label hours = new Label("6 PM - 9 PM");
@@ -686,47 +698,29 @@ public class DeliveryDriverDashboard {
         hours.setTextFill(Color.web(TEXT));
 
         peakLabel = new Label();
-
         peakLabel.setFont(Font.font("Georgia", FontWeight.BOLD, 18));
         peakLabel.setTextFill(Color.web(RED));
         peakLabel.setPadding(new Insets(8, 20, 8, 20));
-        peakLabel.setStyle(
-                "-fx-background-color: #f2c5b8;" +
-                        "-fx-background-radius: 20;"
-        );
+        peakLabel.setStyle("-fx-background-color: #f2c5b8; -fx-background-radius: 20;");
 
         Label description = new Label("Higher Prices During Peak Hours");
         description.setWrapText(true);
         description.setTextFill(Color.web(MUTED));
 
-        card.getChildren().addAll(
-                title,
-                hours,
-                peakLabel,
-                description
-        );
-
+        card.getChildren().addAll(title, hours, peakLabel, description);
         HBox.setHgrow(card, Priority.ALWAYS);
-
         updatePeakLabel();
 
         return card;
     }
 
     private boolean isPeakHour() {
-
         LocalTime now = LocalTime.now();
-
-        return !now.isBefore(LocalTime.of(18, 0))
-                && now.isBefore(LocalTime.of(21, 0));
+        return !now.isBefore(LocalTime.of(18, 0)) && now.isBefore(LocalTime.of(21, 0));
     }
 
     private void updatePeakLabel() {
-
-        if (peakLabel == null) {
-            return;
-        }
-
+        if (peakLabel == null) return;
         if (isPeakHour()) {
             peakLabel.setText("+30% ACTIVE");
         } else {
@@ -737,67 +731,34 @@ public class DeliveryDriverDashboard {
     // ================= ORDER TYPES + DRIVER STATUS =================
 
     private HBox createOrderTypeAndStatusRow() {
-
         HBox row = new HBox(15);
-
-        row.getChildren().addAll(
-                createOrderTypeSection(),
-                createDriverStatusSection(),
-                createTodayStats()
-        );
-
+        row.getChildren().addAll(createOrderTypeSection(), createDriverStatusSection(), createTodayStats());
         return row;
     }
 
     // ================= ORDER TYPES =================
 
     private VBox createOrderTypeSection() {
-
         VBox card = createCard();
-
         Label title = sectionTitle("▤   Order Types");
 
         orderTypeGroup = new ToggleGroup();
 
-        ToggleButton express = orderTypeButton(
-                "⚡",
-                "Express",
-                "(30 min)"
-        );
-
-        ToggleButton regular = orderTypeButton(
-                "▦",
-                "Regular",
-                "(1–2 hrs)"
-        );
-
-        ToggleButton scheduled = orderTypeButton(
-                "◷",
-                "Scheduled",
-                "(Book Time)"
-        );
+        ToggleButton express = orderTypeButton("⚡", "Express", "(30 min)");
+        ToggleButton regular = orderTypeButton("▦", "Regular", "(1–2 hrs)");
+        ToggleButton scheduled = orderTypeButton("◷", "Scheduled", "(Book Time)");
 
         express.setSelected(true);
 
         HBox choices = new HBox(8, express, regular, scheduled);
-
         card.getChildren().addAll(title, choices);
-
         HBox.setHgrow(card, Priority.ALWAYS);
 
         return card;
     }
 
-    private ToggleButton orderTypeButton(
-            String icon,
-            String name,
-            String description
-    ) {
-
-        ToggleButton button = new ToggleButton(
-                icon + "\n" + name + "\n" + description
-        );
-
+    private ToggleButton orderTypeButton(String icon, String name, String description) {
+        ToggleButton button = new ToggleButton(icon + "\n" + name + "\n" + description);
         button.setToggleGroup(orderTypeGroup);
         button.setPrefSize(120, 105);
         button.setWrapText(true);
@@ -808,17 +769,13 @@ public class DeliveryDriverDashboard {
                         "-fx-border-color: " + BORDER + ";" +
                         "-fx-border-radius: 15;" +
                         "-fx-background-radius: 15;" +
-                        "-fx-font-size: 13;"
+                        "-fx-font-size: 13;" +
+                        "-fx-cursor: hand;"
         );
 
         button.setOnAction(e -> {
-
             if (button.isSelected()) {
-
-                selectedOrderType = name;
-
                 updateOrderTypeSelection();
-
                 if (name.equals("Scheduled")) {
                     showScheduleDialog();
                 }
@@ -829,18 +786,16 @@ public class DeliveryDriverDashboard {
     }
 
     private void updateOrderTypeSelection() {
-
         for (Toggle toggle : orderTypeGroup.getToggles()) {
-
             ToggleButton button = (ToggleButton) toggle;
-
             if (button.isSelected()) {
                 button.setStyle(
                         "-fx-background-color: " + DARK + ";" +
                                 "-fx-text-fill: " + LIGHT + ";" +
                                 "-fx-border-color: " + GOLD + ";" +
                                 "-fx-border-radius: 15;" +
-                                "-fx-background-radius: 15;"
+                                "-fx-background-radius: 15;" +
+                                "-fx-cursor: hand;"
                 );
             } else {
                 button.setStyle(
@@ -848,83 +803,53 @@ public class DeliveryDriverDashboard {
                                 "-fx-text-fill: " + TEXT + ";" +
                                 "-fx-border-color: " + BORDER + ";" +
                                 "-fx-border-radius: 15;" +
-                                "-fx-background-radius: 15;"
+                                "-fx-background-radius: 15;" +
+                                "-fx-cursor: hand;"
                 );
             }
         }
     }
 
     private void showScheduleDialog() {
-
         Dialog<String> dialog = new Dialog<>();
         dialog.setTitle("Schedule Delivery");
         dialog.setHeaderText("Choose your scheduled delivery time");
 
         DatePicker datePicker = new DatePicker();
-
         ComboBox<String> timePicker = new ComboBox<>();
 
         for (int hour = 8; hour <= 22; hour++) {
-            timePicker.getItems().add(
-                    String.format("%02d:00", hour)
-            );
+            timePicker.getItems().add(String.format("%02d:00", hour));
         }
-
         timePicker.setValue("18:00");
 
-        VBox content = new VBox(
-                12,
-                new Label("Delivery Date:"),
-                datePicker,
-                new Label("Delivery Time:"),
-                timePicker
-        );
-
+        VBox content = new VBox(12, new Label("Delivery Date:"), datePicker, new Label("Delivery Time:"), timePicker);
         content.setPadding(new Insets(15));
-
         dialog.getDialogPane().setContent(content);
 
-        ButtonType confirm = new ButtonType(
-                "Confirm",
-                ButtonBar.ButtonData.OK_DONE
-        );
-
-        dialog.getDialogPane().getButtonTypes().addAll(
-                confirm,
-                ButtonType.CANCEL
-        );
+        ButtonType confirm = new ButtonType("Confirm", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
 
         dialog.setResultConverter(button -> {
-            if (button == confirm) {
-                if (datePicker.getValue() == null) {
-                    return null;
-                }
-
+            if (button == confirm && datePicker.getValue() != null) {
                 return datePicker.getValue() + " " + timePicker.getValue();
             }
             return null;
         });
 
-        dialog.showAndWait().ifPresent(value ->
-                showMessage("Scheduled", "Delivery scheduled for: " + value)
-        );
+        dialog.showAndWait().ifPresent(value -> showMessage("Scheduled", "Delivery scheduled for: " + value));
     }
 
     // ================= DRIVER STATUS =================
 
     private VBox createDriverStatusSection() {
-
         VBox card = createCard();
-
         Label title = sectionTitle("✓   Driver Availability");
 
         availableButton = new Button("✓  Set as Available");
         availableButton.setMaxWidth(Double.MAX_VALUE);
         availableButton.setStyle(buttonStyle(DARK, LIGHT));
-
-        availableButton.setOnAction(e ->
-                setDriverStatus("Available")
-        );
+        availableButton.setOnAction(e -> setDriverStatus("Available"));
 
         busyButton = new Button("Ⅱ  Set as Busy");
         busyButton.setMaxWidth(Double.MAX_VALUE);
@@ -935,84 +860,53 @@ public class DeliveryDriverDashboard {
                         "-fx-border-radius: 15;" +
                         "-fx-background-radius: 15;" +
                         "-fx-font-size: 15;" +
-                        "-fx-padding: 15;"
+                        "-fx-padding: 15;" +
+                        "-fx-cursor: hand;"
         );
-
-        busyButton.setOnAction(e ->
-                setDriverStatus("Busy")
-        );
+        busyButton.setOnAction(e -> setDriverStatus("Busy"));
 
         Label info = new Label("Choose whether you can receive new delivery requests.");
         info.setWrapText(true);
         info.setTextFill(Color.web(MUTED));
 
-        card.getChildren().addAll(
-                title,
-                availableButton,
-                busyButton,
-                info
-        );
-
+        card.getChildren().addAll(title, availableButton, busyButton, info);
         HBox.setHgrow(card, Priority.ALWAYS);
 
         return card;
     }
 
     private void setDriverStatus(String status) {
-
         driverStatus = status;
 
-        if (statusLabel != null) {
-            statusLabel.setText("Status: " + status);
+        // ربط حالة السائق الحقيقية في الكائن المتصل بـ AuthService لكي ينعكس عند المدير فوراً
+        boolean isAvailable = "Available".equals(status);
+        if (currentDriverInstance != null) {
+            currentDriverInstance.setAvailable(isAvailable);
         }
 
-        if (statusButton != null) {
-            statusButton.setText(status + "  ▼");
-        }
+        if (statusLabel != null) statusLabel.setText("Status: " + status);
+        if (statusButton != null) statusButton.setText(status + "  ▼");
+        if (statusDot != null) statusDot.setTextFill(Color.web(isAvailable ? GREEN : RED));
+        if (availableButton != null) availableButton.setDisable(isAvailable);
+        if (busyButton != null) busyButton.setDisable(!isAvailable);
 
-        if (statusDot != null) {
-            statusDot.setTextFill(
-                    Color.web(status.equals("Available") ? GREEN : RED)
-            );
-        }
-
-        if (availableButton != null) {
-            availableButton.setDisable(status.equals("Available"));
-        }
-
-        if (busyButton != null) {
-            busyButton.setDisable(status.equals("Busy"));
-        }
-
-        refreshAvailableOrders();
+        refreshDashboard();
     }
 
     // ================= TODAY'S STATS =================
 
     private VBox createTodayStats() {
-
         VBox card = createCard();
-
         Label title = sectionTitle("▥   Today's Stats");
 
-        Label deliveries = new Label(
-                completedDeliveries + "\nDeliveries"
-        );
+        completedCountLabel = new Label(completedDeliveries + "\nDeliveries");
+        ratingLabel = new Label(currentDriverInstance.getRating() + "\nRating");
+        Label online = new Label("5h 45m\nOnline");
 
-        Label rating = new Label(
-                driverRating + "\nRating"
-        );
-
-        Label online = new Label(
-                "5h 45m\nOnline"
-        );
-
-        HBox stats = new HBox(15, deliveries, rating, online);
-
+        HBox stats = new HBox(15, completedCountLabel, ratingLabel, online);
         stats.setAlignment(Pos.CENTER);
 
         for (javafx.scene.Node node : stats.getChildren()) {
-
             Label label = (Label) node;
             label.setFont(Font.font("Georgia", 17));
             label.setTextFill(Color.web(TEXT));
@@ -1022,7 +916,6 @@ public class DeliveryDriverDashboard {
         }
 
         card.getChildren().addAll(title, stats);
-
         HBox.setHgrow(card, Priority.ALWAYS);
 
         return card;
@@ -1031,315 +924,183 @@ public class DeliveryDriverDashboard {
     // ================= DELIVERIES SECTION =================
 
     private HBox createDeliveriesSection() {
-
         HBox row = new HBox(15);
-
-        row.getChildren().addAll(
-                createAvailableOrdersSection(),
-                createCurrentOrdersSection()
-        );
-
+        row.getChildren().addAll(createAvailableOrdersSection(), createCurrentOrdersSection());
         return row;
     }
 
     // ================= AVAILABLE DELIVERIES =================
 
     private VBox createAvailableOrdersSection() {
-
         VBox card = createCard();
-
         HBox heading = new HBox();
 
         Label title = sectionTitle("♧   Available Deliveries");
-
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Button refresh = new Button("⟳ Refresh");
         refresh.setStyle(buttonStyle(DARK, LIGHT));
-
-        refresh.setOnAction(e -> refreshAvailableOrders());
+        refresh.setOnAction(e -> refreshDashboard());
 
         heading.getChildren().addAll(title, spacer, refresh);
-
         availableOrdersBox = new VBox(12);
 
         card.getChildren().addAll(heading, availableOrdersBox);
-
         HBox.setHgrow(card, Priority.ALWAYS);
 
         return card;
     }
 
     private void refreshAvailableOrders() {
-
-        if (availableOrdersBox == null) {
-            return;
-        }
-
+        if (availableOrdersBox == null) return;
         availableOrdersBox.getChildren().clear();
 
-        if (availableOrders.isEmpty()) {
-
-            Label empty = new Label("No available delivery requests right now.");
+        if (availableOrders.isEmpty() || driverStatus.equals("Busy")) {
+            Label empty = new Label(
+                    driverStatus.equals("Busy")
+                            ? "You are currently set to Busy. Change status to view orders."
+                            : "No available delivery requests right now."
+            );
             empty.setTextFill(Color.web(MUTED));
             empty.setPadding(new Insets(20));
-
             availableOrdersBox.getChildren().add(empty);
-
         } else {
-
             for (DeliveryOrder order : availableOrders) {
-                availableOrdersBox.getChildren().add(
-                        createAvailableOrderCard(order)
-                );
+                availableOrdersBox.getChildren().add(createAvailableOrderCard(order));
             }
         }
 
         if (availableCountLabel != null) {
-            availableCountLabel.setText(
-                    String.valueOf(availableOrders.size())
-            );
+            availableCountLabel.setText(String.valueOf(driverStatus.equals("Busy") ? 0 : availableOrders.size()));
         }
     }
 
     private HBox createAvailableOrderCard(DeliveryOrder order) {
-
-        HBox card = new HBox(12);
-        card.setPadding(new Insets(15));
-        card.setAlignment(Pos.CENTER_LEFT);
-        card.setStyle(
+        HBox orderCard = new HBox(12);
+        orderCard.setAlignment(Pos.CENTER_LEFT);
+        orderCard.setPadding(new Insets(12));
+        orderCard.setStyle(
                 "-fx-background-color: " + LIGHT + ";" +
-                        "-fx-background-radius: 18;" +
+                        "-fx-background-radius: 15;" +
                         "-fx-border-color: " + BORDER + ";" +
-                        "-fx-border-radius: 18;"
+                        "-fx-border-radius: 15;"
         );
 
-        Label restaurantIcon = new Label("☕");
-        restaurantIcon.setFont(Font.font(28));
+        VBox details = new VBox(4);
+        Label restLabel = new Label("Restaurant: " + order.restaurant);
+        restLabel.setFont(Font.font("Georgia", FontWeight.BOLD, 14));
+        restLabel.setTextFill(Color.web(TEXT));
 
-        Label restaurant = new Label(order.restaurant);
-        restaurant.setFont(Font.font("Georgia", FontWeight.BOLD, 15));
-        restaurant.setTextFill(Color.web(TEXT));
+        Label addrLabel = new Label("Address: " + order.address);
+        addrLabel.setTextFill(Color.web(MUTED));
 
-        Label address = new Label("⌖  " + order.address);
-        address.setFont(Font.font(12));
-        address.setTextFill(Color.web(MUTED));
+        Label infoLabel = new Label(String.format("Distance: %.1f km | Est: %d mins | Type: %s",
+                order.distance, order.minutes, order.orderType));
+        infoLabel.setFont(Font.font(11));
+        infoLabel.setTextFill(Color.web(DARK));
 
-        Label type = new Label("Order: " + order.orderType);
-        type.setFont(Font.font(12));
-        type.setTextFill(Color.web(GREEN));
+        details.getChildren().addAll(restLabel, addrLabel, infoLabel);
 
-        VBox details = new VBox(5, restaurant, address, type);
-        HBox.setHgrow(details, Priority.ALWAYS);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Label distance = new Label(
-                String.format("%.1f km", order.distance)
-        );
-
-        distance.setTextFill(Color.web(TEXT));
-
-        Label time = new Label(order.minutes + " min");
-        time.setTextFill(Color.web(TEXT));
-
-        Button accept = new Button("Accept");
-        accept.setStyle(buttonStyle(DARK, LIGHT));
-
-        accept.setOnAction(e -> acceptOrder(order));
-
-        card.getChildren().addAll(
-                restaurantIcon,
-                details,
-                distance,
-                time,
-                accept
-        );
-
-        return card;
-    }
-
-    // ================= ACCEPT / ASSIGN ORDER =================
-
-    private void acceptOrder(DeliveryOrder order) {
-
-        if (!driverStatus.equals("Available")) {
-
-            showMessage(
-                    "Driver Busy",
-                    "You must set your status to Available before accepting an order."
-            );
-
-            return;
-        }
-
-        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
-
-        confirmation.setTitle("Accept Delivery");
-        confirmation.setHeaderText("Assign this delivery to yourself?");
-        confirmation.setContentText(
-                "Order #" + order.id +
-                        "\nRestaurant: " + order.restaurant +
-                        "\nDistance: " + order.distance + " km"
-        );
-
-        confirmation.showAndWait().ifPresent(result -> {
-
-            if (result == ButtonType.OK) {
-
-                availableOrders.remove(order);
-                currentOrders.add(order);
-
-                setDriverStatus("Busy");
-
-                refreshDashboard();
-
-                showMessage(
-                        "Delivery Assigned",
-                        "Order #" + order.id + " has been assigned to you."
-                );
-            }
+        Button acceptBtn = new Button("Accept");
+        acceptBtn.setStyle(buttonStyle(GREEN, LIGHT));
+        acceptBtn.setOnAction(e -> {
+            availableOrders.remove(order);
+            currentOrders.add(order);
+            refreshDashboard();
+            showMessage("Order Accepted", "You have accepted order #" + order.id);
         });
+
+        orderCard.getChildren().addAll(details, spacer, acceptBtn);
+        return orderCard;
     }
 
     // ================= CURRENT DELIVERIES =================
 
     private VBox createCurrentOrdersSection() {
-
         VBox card = createCard();
-
-        Label title = sectionTitle("♧   Current Deliveries");
+        Label title = sectionTitle("📦   My Current Deliveries");
 
         currentOrdersBox = new VBox(12);
-
         card.getChildren().addAll(title, currentOrdersBox);
-
         HBox.setHgrow(card, Priority.ALWAYS);
 
         return card;
     }
 
     private void refreshCurrentOrders() {
-
-        if (currentOrdersBox == null) {
-            return;
-        }
-
+        if (currentOrdersBox == null) return;
         currentOrdersBox.getChildren().clear();
 
         if (currentOrders.isEmpty()) {
-
-            Label empty = new Label("No current deliveries.");
+            Label empty = new Label("No active deliveries in progress.");
             empty.setTextFill(Color.web(MUTED));
-
+            empty.setPadding(new Insets(20));
             currentOrdersBox.getChildren().add(empty);
-
         } else {
-
             for (DeliveryOrder order : currentOrders) {
-
-                currentOrdersBox.getChildren().add(
-                        createCurrentOrderCard(order)
-                );
+                currentOrdersBox.getChildren().add(createCurrentOrderCard(order));
             }
         }
     }
 
-    private VBox createCurrentOrderCard(DeliveryOrder order) {
-
-        VBox card = new VBox(10);
-        card.setPadding(new Insets(15));
-        card.setStyle(
-                "-fx-background-color: " + LIGHT + ";" +
-                        "-fx-background-radius: 18;" +
-                        "-fx-border-color: " + BORDER + ";" +
-                        "-fx-border-radius: 18;"
+    private HBox createCurrentOrderCard(DeliveryOrder order) {
+        HBox orderCard = new HBox(12);
+        orderCard.setAlignment(Pos.CENTER_LEFT);
+        orderCard.setPadding(new Insets(12));
+        orderCard.setStyle(
+                "-fx-background-color: #f7e5d2;" +
+                        "-fx-background-radius: 15;" +
+                        "-fx-border-color: " + GOLD + ";" +
+                        "-fx-border-radius: 15;"
         );
 
-        Label orderTitle = new Label(
-                "Order #" + order.id + " - " + order.restaurant
-        );
+        VBox details = new VBox(4);
+        Label restLabel = new Label("Active Order #" + order.id + " - " + order.restaurant);
+        restLabel.setFont(Font.font("Georgia", FontWeight.BOLD, 14));
+        restLabel.setTextFill(Color.web(TEXT));
 
-        orderTitle.setFont(Font.font("Georgia", FontWeight.BOLD, 15));
-        orderTitle.setTextFill(Color.web(TEXT));
+        Label addrLabel = new Label("To: " + order.address);
+        addrLabel.setTextFill(Color.web(MUTED));
 
-        Label address = new Label("⌖ " + order.address);
-        address.setTextFill(Color.web(MUTED));
+        details.getChildren().addAll(restLabel, addrLabel);
 
-        Label distance = new Label(
-                String.format(
-                        "Distance: %.1f km     Estimated Time: %d min",
-                        order.distance,
-                        order.minutes
-                )
-        );
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        distance.setTextFill(Color.web(TEXT));
+        Button deliverBtn = new Button("Mark Delivered");
+        deliverBtn.setStyle(buttonStyle(DARK, LIGHT));
+        deliverBtn.setOnAction(e -> {
+            currentOrders.remove(order);
+            completedDeliveries++;
 
-        Button complete = new Button("✓  Complete Delivery");
-        complete.setMaxWidth(Double.MAX_VALUE);
-        complete.setStyle(buttonStyle(GREEN, LIGHT));
+            double randomCustomerRating = 4.0 + Math.random();
+            currentDriverInstance.addRating(randomCustomerRating);
 
-        complete.setOnAction(e -> completeDelivery(order));
-
-        card.getChildren().addAll(
-                orderTitle,
-                address,
-                distance,
-                complete
-        );
-
-        return card;
-    }
-
-    // ================= COMPLETE DELIVERY =================
-
-    private void completeDelivery(DeliveryOrder order) {
-
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-
-        alert.setTitle("Complete Delivery");
-        alert.setHeaderText("Complete Order #" + order.id + "?");
-
-        alert.showAndWait().ifPresent(result -> {
-
-            if (result == ButtonType.OK) {
-
-                currentOrders.remove(order);
-
-                completedDeliveries++;
-
-                if (currentOrders.isEmpty()) {
-                    setDriverStatus("Available");
-                }
-
-                refreshDashboard();
-
-                showMessage(
-                        "Completed",
-                        "Delivery #" + order.id + " completed successfully."
-                );
-            }
+            refreshDashboard();
+            showMessage("Delivered", "Order #" + order.id + " marked as delivered! Customer rated you: " + String.format("%.1f", randomCustomerRating) + "★");
         });
+
+        orderCard.getChildren().addAll(details, spacer, deliverBtn);
+        return orderCard;
     }
 
-    // ================= REFRESH EVERYTHING =================
+    // ================= DASHBOARD REFRESH =================
 
     private void refreshDashboard() {
-
         if (availableCountLabel != null) {
-            availableCountLabel.setText(
-                    String.valueOf(availableOrders.size())
-            );
+            availableCountLabel.setText(String.valueOf(driverStatus.equals("Busy") ? 0 : availableOrders.size()));
         }
 
         if (completedCountLabel != null) {
-            completedCountLabel.setText(
-                    String.valueOf(completedDeliveries)
-            );
+            completedCountLabel.setText(completedDeliveries + "\nDeliveries");
         }
 
         if (ratingLabel != null) {
-            ratingLabel.setText(String.valueOf(driverRating));
+            ratingLabel.setText(currentDriverInstance.getRating() + "\nRating");
         }
 
         refreshAvailableOrders();
@@ -1350,18 +1111,13 @@ public class DeliveryDriverDashboard {
     // ================= GENERAL DESIGN HELPERS =================
 
     private VBox createCard() {
-
         VBox card = new VBox(15);
-
         card.setPadding(new Insets(18));
-
         card.setStyle(cardStyle());
-
         return card;
     }
 
     private String cardStyle() {
-
         return
                 "-fx-background-color: " + LIGHT + ";" +
                         "-fx-background-radius: 22;" +
@@ -1370,17 +1126,13 @@ public class DeliveryDriverDashboard {
     }
 
     private Label sectionTitle(String text) {
-
         Label label = new Label(text);
-
         label.setFont(Font.font("Georgia", FontWeight.BOLD, 19));
         label.setTextFill(Color.web(TEXT));
-
         return label;
     }
 
     private String buttonStyle(String background, String foreground) {
-
         return
                 "-fx-background-color: " + background + ";" +
                         "-fx-text-fill: " + foreground + ";" +
@@ -1393,7 +1145,6 @@ public class DeliveryDriverDashboard {
     }
 
     private String fieldStyle() {
-
         return
                 "-fx-background-color: #fffaf4;" +
                         "-fx-border-color: " + BORDER + ";" +
@@ -1403,20 +1154,16 @@ public class DeliveryDriverDashboard {
     }
 
     private void showMessage(String title, String message) {
-
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
         alert.setTitle(title);
         alert.setHeaderText(title);
         alert.setContentText(message);
-
         alert.showAndWait();
     }
 
     // ================= DELIVERY ORDER CLASS =================
 
     private static class DeliveryOrder {
-
         int id;
         String restaurant;
         String address;
@@ -1424,15 +1171,7 @@ public class DeliveryDriverDashboard {
         int minutes;
         String orderType;
 
-        DeliveryOrder(
-                int id,
-                String restaurant,
-                String address,
-                double distance,
-                int minutes,
-                String orderType
-        ) {
-
+        DeliveryOrder(int id, String restaurant, String address, double distance, int minutes, String orderType) {
             this.id = id;
             this.restaurant = restaurant;
             this.address = address;

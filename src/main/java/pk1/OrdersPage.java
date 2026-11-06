@@ -1,4 +1,4 @@
- package pk1;
+package pk1;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -71,6 +71,16 @@ public class OrdersPage {
 
         if (currentPage != null) {
             currentPage.refresh();
+        }
+    }
+
+    // ميثود addOrderItem المطلوبة لربط زر الإضافة من الـ Dashboard
+    public static void addOrderItem(String name, String price) {
+        try {
+            double cleanPrice = Double.parseDouble(price.replace("$", "").trim());
+            addMeal(name, cleanPrice, "icecream.png");
+        } catch (Exception e) {
+            addMeal(name, 5.00, "icecream.png");
         }
     }
 
@@ -538,7 +548,6 @@ public class OrdersPage {
         return box;
     }
 
-    // Free delivery applies when the meals subtotal is $30 or more.
     private double calculateDeliveryFee(double subtotal) {
         if (subtotal <= 0 || subtotal >= FREE_DELIVERY_THRESHOLD) {
             return 0.0;
@@ -641,7 +650,6 @@ public class OrdersPage {
         int createdOrderNumber = orderNumber;
 
         try {
-            // These are the customer and restaurant details currently used by the project.
             Customer customer = new Customer(
                     1, "Midnight Roast Admin",
                     "midnight.roast.delivery@gmail.com", "Nablus"
