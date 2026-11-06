@@ -26,10 +26,17 @@ public class ProfilePage {
     private static final String WHITE = "#fff8f0";
     private static final String TEXT = "#2c221e";
     private static final String BORDER = "#d6c8ba";
+    private static String getUserName() {
+        return LoginFrame.currentUsername.isEmpty()
+                ? "Guest"
+                : LoginFrame.currentUsername;
+    }
 
-    private static final String NAME = "Customer";
-    private static final String EMAIL = "customer@example.com";
-
+    private static String getUserEmail() {
+        return LoginFrame.currentEmail.isEmpty()
+                ? "No email available"
+                : LoginFrame.currentEmail;
+    }
     // ================= MAIN VIEW =================
 
     public static Parent createView() {
@@ -349,7 +356,7 @@ public class ProfilePage {
                 Pos.CENTER_LEFT
         );
 
-        Label name = new Label(NAME);
+        Label name = new Label(getUserName());
 
         name.setFont(
                 Font.font("Serif", 18)
@@ -364,7 +371,7 @@ public class ProfilePage {
         );
 
         Label email = new Label(
-                "✉   " + EMAIL
+                "✉   " + getUserEmail()
         );
 
         email.setFont(
@@ -401,11 +408,15 @@ public class ProfilePage {
         );
 
         VBox orders = createStat(
-                "▣", "12", "Orders"
+                "▣",
+                String.valueOf(OrdersPage.getOrderCount()),
+                "Orders"
         );
 
         VBox favorites = createStat(
-                "♥", "8", "Favorites"
+                "♥",
+                String.valueOf(DashBoard.getFavoriteCount()),
+                "Favorites"
         );
 
         VBox rating = createStat(
@@ -897,7 +908,7 @@ public class ProfilePage {
     private static void editProfile() {
 
         TextInputDialog nameDialog =
-                new TextInputDialog(NAME);
+                new TextInputDialog("NAME");
 
         nameDialog.setTitle("Edit Profile");
 

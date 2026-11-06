@@ -23,7 +23,8 @@ public class LoginFrame extends Application {
     private static final String TEXT = "#2c221e";
     private static final String MUTED = "#6e615b";
     private static final String BORDER = "#b5a89e";
-
+    public static String currentUsername = "";
+    public static String currentEmail = "";
     private String selectedAccountType = "Customer";
 
     @Override
@@ -151,7 +152,8 @@ public class LoginFrame extends Application {
             String username = usernameField.getText().trim();
             String email = emailField.getText().trim();
             String password = passwordField.getText();
-
+            currentUsername = username;
+            currentEmail = email;
             // Check Gmail format
             if (!email.toLowerCase().endsWith("@gmail.com")) {
 

@@ -25,9 +25,14 @@ public class OrdersPage {
     private static final String BORDER = "#b5a89e";
 
     private static final double DELIVERY_FEE = 2.50;
+    private static final double FREE_DELIVERY_THRESHOLD = 30.00;
 
     private static final Map<String, CartItem> cart = new LinkedHashMap<>();
+    private static int totalOrders = 0;
 
+    public static int getOrderCount() {
+        return totalOrders;
+    }
     private VBox itemsContainer;
     private Label subtotalLabel;
     private Label deliveryLabel;
@@ -195,13 +200,16 @@ public class OrdersPage {
                         "-fx-background-radius: 22;" +
                         "-fx-text-fill: " + DARK + ";" +
                         "-fx-font-family: 'Serif';" +
-                        "-fx-font-size: 10px;" +
+                        "-fx-font-size: 11px;" +
+                        "-fx-font-weight: bold;" +
                         "-fx-cursor: hand;"
         );
 
         addMore.setOnAction(e -> {
             if (backToMeals != null) {
                 backToMeals.run();
+            } else {
+                showMessage("Meals", "The meals page is not connected yet.");
             }
         });
 
@@ -310,18 +318,26 @@ public class OrdersPage {
     }
 
     private Button quantityButton(String text) {
-        Button button = new Button();
-        button.setText(text);
-        button.setPrefSize(28, 28);
-        button.setMinSize(28, 28);
-        button.setMaxSize(28, 28);
+        Button button = new Button(text);
+
+        button.setMinSize(30, 30);
+        button.setPrefSize(30, 30);
+        button.setMaxSize(30, 30);
+        button.setAlignment(Pos.CENTER);
+        button.setPadding(Insets.EMPTY);
+        button.setFont(Font.font("Arial", 18));
 
         button.setStyle(
                 "-fx-background-color: " + DARK + ";" +
-                        "-fx-text-fill: " + WHITE + ";" +
-                        "-fx-background-radius: 6px;" +
-                        "-fx-font-size: 16px;" +
+                        "-fx-text-fill: #fff8f0;" +
+                        "-fx-background-radius: 50%;" +
+                        "-fx-border-radius: 50%;" +
+                        "-fx-font-family: 'Arial';" +
+                        "-fx-font-size: 18px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-padding: 0;" +
                         "-fx-alignment: center;" +
+                        "-fx-opacity: 1;" +
                         "-fx-cursor: hand;"
         );
 
@@ -444,7 +460,7 @@ public class OrdersPage {
 
         Label fee = new Label("●   Delivery Fee: $2.50");
         Label time = new Label("●   Estimated Time: 25 – 40 mins");
-        Label free = new Label("●   Free delivery over $30");
+        Label free = new Label("●   Free delivery on orders $30+");
 
         for (Label label : new Label[]{fee, time, free}) {
             label.setFont(Font.font(9));
@@ -522,6 +538,14 @@ public class OrdersPage {
         return box;
     }
 
+    // Free delivery applies when the meals subtotal is $30 or more.
+    private double calculateDeliveryFee(double subtotal) {
+        if (subtotal <= 0 || subtotal >= FREE_DELIVERY_THRESHOLD) {
+            return 0.0;
+        }
+        return DELIVERY_FEE;
+    }
+
     // ================= REFRESH =================
 
     private void refresh() {
@@ -559,7 +583,7 @@ public class OrdersPage {
 
         itemCountLabel.setText(String.format(java.util.Locale.US, "%d ITEMS", count));
 
-        double delivery = count == 0 ? 0 : DELIVERY_FEE;
+        double delivery = calculateDeliveryFee(subtotal);
         double total = subtotal + delivery;
 
         subtotalLabel.setText(String.format(java.util.Locale.US, "$%.2f", subtotal));
@@ -567,6 +591,7 @@ public class OrdersPage {
         totalLabel.setText(String.format(java.util.Locale.US, "$%.2f", total));
 
         createOrderButton.setDisable(cart.isEmpty() || orderCreated);
+        createOrderButton.setText(orderCreated ? "Order Created ✓" : "🛒  Create New Order   →");
 
         boolean canCancel = orderCreated && orderStatus.equals("Pending");
         cancelButton.setVisible(canCancel);
@@ -583,7 +608,8 @@ public class OrdersPage {
 
     private void createOrder() {
         if (!ManagerDashboard.isRestaurantOpen) {
-            showMessage("Restaurant Closed", "Sorry, the restaurant is currently closed by the manager and cannot accept new orders.");
+            showMessage("Restaurant Closed",
+                    "Sorry, the restaurant is currently closed and cannot accept new orders.");
             return;
         }
 
@@ -592,61 +618,210 @@ public class OrdersPage {
             return;
         }
 
-        double subtotal = 0;
+        double subtotal = 0.0;
 
         for (CartItem item : cart.values()) {
-            if (item.quantity <= 0 || item.price <= 0 || item.name == null || item.name.trim().isEmpty()) {
+            if (item.quantity <= 0 || item.price <= 0 ||
+                    item.name == null || item.name.trim().isEmpty()) {
                 showMessage("Invalid Order", "One or more items have invalid information.");
                 return;
             }
             subtotal += item.price * item.quantity;
         }
 
-        if (subtotal <= 0) {
-            showMessage("Invalid Order", "The order total must be greater than zero.");
+        if (subtotal <= 0.0) {
+            showMessage("Invalid Order", "The order subtotal must be greater than zero.");
             return;
         }
 
+        double delivery = calculateDeliveryFee(subtotal);
+        double total = subtotal + delivery;
+        int createdOrderNumber = orderNumber;
+
         try {
-            Customer customer = new Customer(1, "Midnight Roast Admin", "midnight.roast.delivery@gmail.com", "Nablus");
-            Restaurant restaurant = new Restaurant(1, "Midnight Roast", ManagerDashboard.isRestaurantOpen, null);
+            // These are the customer and restaurant details currently used by the project.
+            Customer customer = new Customer(
+                    1, "Midnight Roast Admin",
+                    "midnight.roast.delivery@gmail.com", "Nablus"
+            );
+            Restaurant restaurant = new Restaurant(
+                    1, "Midnight Roast", ManagerDashboard.isRestaurantOpen, null
+            );
 
-            OrderService orderService = new OrderService(new DeliveryService(new NotificationService()));
+            OrderService orderService =
+                    new OrderService(new DeliveryService(new NotificationService()));
 
-            Order order = orderService.placeOrder(orderNumber, customer, restaurant, "Nablus - Main Street");
+            Order order = orderService.placeOrder(
+                    createdOrderNumber, customer, restaurant, "Nablus - Main Street"
+            );
 
             int itemId = 1;
             for (CartItem item : cart.values()) {
-                MenuItem menuItem = new MenuItem(itemId++, item.name, item.price, true);
+                MenuItem menuItem =
+                        new MenuItem(itemId++, item.name, item.price, true);
                 orderService.addItemToOrder(order, menuItem, item.quantity);
             }
 
             java.util.List<Driver> drivers = new java.util.ArrayList<>();
             drivers.add(new Driver(1, "Ahmed Driver", "0590000000"));
-
             orderService.confirmOrder(order, drivers);
 
             orderCreated = true;
+            totalOrders++;
             orderStatus = "Pending";
-
-            showMessage(
-                    "Order Created Successfully",
-                    "Your order #" + orderNumber +
-                            " has been created.\nTotal: $" +
-                            String.format(java.util.Locale.US, "%.2f", subtotal + DELIVERY_FEE) +
-                            "\nStatus: Pending\n(Email sent successfully to your inbox!)"
-            );
-
             orderNumber++;
+
             cart.clear();
             refresh();
 
+            String deliveryMessage = delivery == 0.0
+                    ? "Free"
+                    : String.format(java.util.Locale.US, "$%.2f", delivery);
+
+            showOrderSuccessDialog(
+                    createdOrderNumber,
+                    subtotal,
+                    delivery,
+                    total
+            );
+
         } catch (Exception ex) {
-            showMessage("Order Error", ex.getMessage());
+            String error = ex.getMessage();
+            showMessage("Order Error",
+                    error == null || error.trim().isEmpty()
+                            ? "The order could not be created. Please try again."
+                            : error);
         }
     }
 
     // ================= CANCEL ORDER =================
+
+    private void showOrderSuccessDialog(
+            int orderId,
+            double subtotal,
+            double delivery,
+            double total) {
+
+        Dialog<Void> dialog = new Dialog<>();
+
+        dialog.setTitle("Order Confirmation");
+        dialog.setHeaderText(null);
+        dialog.setResizable(false);
+
+        VBox content = new VBox(14);
+        content.setAlignment(Pos.CENTER);
+        content.setPadding(new Insets(25));
+        content.setStyle(
+                "-fx-background-color: " + WHITE + ";" +
+                        "-fx-background-radius: 15;"
+        );
+
+        Label check = new Label("✓");
+        check.setMinSize(52, 52);
+        check.setAlignment(Pos.CENTER);
+        check.setFont(Font.font("Arial", 27));
+        check.setTextFill(Color.web(WHITE));
+        check.setStyle(
+                "-fx-background-color: " + DARK + ";" +
+                        "-fx-background-radius: 50%;"
+        );
+
+        Label title = new Label("Order Placed Successfully!");
+        title.setFont(Font.font("Serif", 20));
+        title.setTextFill(Color.web(DARK));
+
+        Label subtitle = new Label(
+                "Your delicious food is on its way."
+        );
+        subtitle.setFont(Font.font(11));
+        subtitle.setTextFill(Color.web(MUTED));
+
+        Label orderNumberLabel = new Label(
+                "Order #" + orderId
+        );
+        orderNumberLabel.setFont(Font.font("Serif", 15));
+        orderNumberLabel.setTextFill(Color.web(DARK));
+
+        VBox details = new VBox(12);
+        details.setPadding(new Insets(15));
+
+        details.setStyle(
+                "-fx-background-color: " + LIGHT + ";" +
+                        "-fx-background-radius: 12;"
+        );
+
+        Label items = new Label(
+                String.format(java.util.Locale.US,
+                        "Items                         $%.2f", subtotal)
+        );
+
+        Label deliveryFee = new Label(
+                delivery == 0
+                        ? "Delivery Fee                 FREE"
+                        : String.format(java.util.Locale.US,
+                        "Delivery Fee                 $%.2f", delivery)
+        );
+
+        Separator separator = new Separator();
+
+        Label totalLabel = new Label(
+                String.format(java.util.Locale.US,
+                        "Total                            $%.2f", total)
+        );
+
+        for (Label label : new Label[]{
+                items, deliveryFee, totalLabel}) {
+            label.setFont(Font.font("Serif", 13));
+            label.setTextFill(Color.web(DARK));
+        }
+
+        if (delivery == 0) {
+            deliveryFee.setTextFill(Color.web("#557b54"));
+        }
+
+        totalLabel.setFont(Font.font("Serif", 16));
+
+        details.getChildren().addAll(
+                items, deliveryFee, separator, totalLabel
+        );
+
+        content.getChildren().addAll(
+                check,
+                title,
+                subtitle,
+                orderNumberLabel,
+                details
+        );
+
+        ButtonType doneType = new ButtonType(
+                "Done", ButtonBar.ButtonData.OK_DONE
+        );
+
+        dialog.getDialogPane().getButtonTypes().add(doneType);
+        dialog.getDialogPane().setContent(content);
+        dialog.getDialogPane().setPrefWidth(410);
+
+        dialog.getDialogPane().setStyle(
+                "-fx-background-color: " + WHITE + ";" +
+                        "-fx-border-color: " + BORDER + ";" +
+                        "-fx-border-radius: 15;"
+        );
+
+        Button doneButton = (Button)
+                dialog.getDialogPane().lookupButton(doneType);
+
+        doneButton.setStyle(
+                "-fx-background-color: " + DARK + ";" +
+                        "-fx-text-fill: " + WHITE + ";" +
+                        "-fx-background-radius: 20;" +
+                        "-fx-font-size: 12px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-padding: 9 35 9 35;" +
+                        "-fx-cursor: hand;"
+        );
+
+        dialog.showAndWait();
+    }
 
     private void cancelOrder() {
         if (!orderCreated || !orderStatus.equals("Pending")) {
