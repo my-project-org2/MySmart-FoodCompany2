@@ -3,6 +3,7 @@ package pk1;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -15,8 +16,10 @@ import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
-import javafx.geometry.Rectangle2D;
 
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class ProfilePage {
@@ -25,112 +28,79 @@ public class ProfilePage {
     private static final String LIGHT = "#eae0d5";
     private static final String WHITE = "#fff8f0";
     private static final String TEXT = "#2c221e";
+    private static final String MUTED = "#6e615b";
     private static final String BORDER = "#d6c8ba";
+
+    private static Label displayedUsername;
+
+    // Session-only data: no database
+    private static final List<String> savedAddresses =
+            new ArrayList<>();
+
+    private static final List<String> savedPaymentMethods =
+            new ArrayList<>();
+
+    private static boolean orderNotifications = true;
+    private static boolean promotionNotifications = false;
+
     private static String getUserName() {
-        return LoginFrame.currentUsername.isEmpty()
-                ? "Guest"
-                : LoginFrame.currentUsername;
+        String name = LoginFrame.currentUsername;
+        return name == null || name.trim().isEmpty()
+                ? "Guest" : name;
     }
 
     private static String getUserEmail() {
-        return LoginFrame.currentEmail.isEmpty()
-                ? "No email available"
-                : LoginFrame.currentEmail;
+        String email = LoginFrame.currentEmail;
+        return email == null || email.trim().isEmpty()
+                ? "No email available" : email;
     }
+
     // ================= MAIN VIEW =================
 
     public static Parent createView() {
 
         VBox root = new VBox(10);
-
         root.setPadding(new Insets(10));
         root.setAlignment(Pos.TOP_CENTER);
         root.setFillWidth(true);
-
         root.setMinSize(0, 0);
         root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-
-        root.setStyle(
-                "-fx-background-color: " + LIGHT + ";"
-        );
-
-        // Banner
+        root.setStyle("-fx-background-color: " + LIGHT + ";");
 
         StackPane banner = createBanner();
 
-        // Main content: two equal responsive sections
-
         GridPane content = new GridPane();
-
         content.setHgap(10);
         content.setVgap(8);
-
         content.setAlignment(Pos.TOP_CENTER);
-
         content.setMinSize(0, 0);
         content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
-        VBox.setVgrow(content, Priority.ALWAYS);
+        ColumnConstraints left = new ColumnConstraints();
+        left.setPercentWidth(56);
+        left.setHgrow(Priority.ALWAYS);
+        left.setMinWidth(0);
 
-        // Left column: 56%
+        ColumnConstraints right = new ColumnConstraints();
+        right.setPercentWidth(44);
+        right.setHgrow(Priority.ALWAYS);
+        right.setMinWidth(0);
 
-        ColumnConstraints leftConstraints =
-                new ColumnConstraints();
-
-        leftConstraints.setPercentWidth(56);
-        leftConstraints.setHgrow(Priority.ALWAYS);
-        leftConstraints.setFillWidth(true);
-        leftConstraints.setMinWidth(0);
-
-        // Right column: 44%
-
-        ColumnConstraints rightConstraints =
-                new ColumnConstraints();
-
-        rightConstraints.setPercentWidth(44);
-        rightConstraints.setHgrow(Priority.ALWAYS);
-        rightConstraints.setFillWidth(true);
-        rightConstraints.setMinWidth(0);
-
-        content.getColumnConstraints().addAll(
-                leftConstraints,
-                rightConstraints
-        );
-
-        // Left column
+        content.getColumnConstraints().addAll(left, right);
 
         VBox leftColumn = new VBox(9);
-
-        leftColumn.setAlignment(Pos.TOP_CENTER);
-        leftColumn.setMinWidth(0);
         leftColumn.setMaxWidth(Double.MAX_VALUE);
-
-        VBox profileCard = createProfileCard();
-        VBox aboutCard = createAboutCard();
-
         leftColumn.getChildren().addAll(
-                profileCard,
-                aboutCard
+                createProfileCard(),
+                createAboutCard()
         );
-
-        // Right column
 
         VBox rightColumn = new VBox(9);
-
-        rightColumn.setAlignment(Pos.TOP_CENTER);
-        rightColumn.setMinWidth(0);
         rightColumn.setMaxWidth(Double.MAX_VALUE);
-
-        VBox settingsCard = createSettingsCard();
-
-        Button logout = createLogoutButton();
-
         rightColumn.getChildren().addAll(
-                settingsCard,
-                logout
+                createSettingsCard(),
+                createLogoutButton()
         );
-
-        // Add columns
 
         content.add(leftColumn, 0, 0);
         content.add(rightColumn, 1, 0);
@@ -138,38 +108,29 @@ public class ProfilePage {
         GridPane.setHgrow(leftColumn, Priority.ALWAYS);
         GridPane.setHgrow(rightColumn, Priority.ALWAYS);
 
-        GridPane.setValignment(
-                leftColumn,
-                javafx.geometry.VPos.TOP
-        );
-
-        GridPane.setValignment(
-                rightColumn,
-                javafx.geometry.VPos.TOP
-        );
-
-        root.getChildren().addAll(
-                banner,
-                content
-        );
+        root.getChildren().addAll(banner, content);
 
         return root;
     }
 
     // ================= BANNER =================
 
-
     private static StackPane createBanner() {
 
         StackPane banner = new StackPane();
 
         banner.setPrefWidth(700);
-        banner.setMinWidth(320);
+        banner.setMinWidth(0);
         banner.setMaxWidth(700);
 
         banner.setPrefHeight(145);
         banner.setMinHeight(135);
         banner.setMaxHeight(145);
+
+        banner.setStyle(
+                "-fx-background-color: " + DARK + ";" +
+                        "-fx-background-radius: 15;"
+        );
 
         ImageView background = loadImage("burgere.png");
 
@@ -179,8 +140,9 @@ public class ProfilePage {
 
             background.setPreserveRatio(false);
             background.setSmooth(true);
+            background.setManaged(false);
+            background.setMouseTransparent(true);
 
-            // Crop image without distorting its proportions
             Runnable updateImage = () -> {
 
                 double width = banner.getWidth();
@@ -191,6 +153,8 @@ public class ProfilePage {
                 double imageWidth = image.getWidth();
                 double imageHeight = image.getHeight();
 
+                if (imageWidth <= 0 || imageHeight <= 0) return;
+
                 double targetRatio = width / height;
                 double imageRatio = imageWidth / imageHeight;
 
@@ -198,25 +162,17 @@ public class ProfilePage {
                 double cropHeight = imageHeight;
 
                 if (imageRatio > targetRatio) {
-
                     cropWidth = imageHeight * targetRatio;
-
                 } else {
-
                     cropHeight = imageWidth / targetRatio;
                 }
 
-                double x = (imageWidth - cropWidth) / 2;
-                double y = (imageHeight - cropHeight) / 2;
-
-                background.setViewport(
-                        new Rectangle2D(
-                                x,
-                                y,
-                                cropWidth,
-                                cropHeight
-                        )
-                );
+                background.setViewport(new Rectangle2D(
+                        (imageWidth - cropWidth) / 2,
+                        (imageHeight - cropHeight) / 2,
+                        cropWidth,
+                        cropHeight
+                ));
 
                 background.setFitWidth(width);
                 background.setFitHeight(height);
@@ -230,182 +186,93 @@ public class ProfilePage {
                     (obs, oldValue, newValue) -> updateImage.run()
             );
 
-            background.setMouseTransparent(true);
+            Rectangle imageClip = new Rectangle();
 
-            Rectangle clip = new Rectangle();
-
-            clip.widthProperty().bind(
+            imageClip.widthProperty().bind(
                     banner.widthProperty()
             );
 
-            clip.heightProperty().bind(
+            imageClip.heightProperty().bind(
                     banner.heightProperty()
             );
 
-            clip.setArcWidth(20);
-            clip.setArcHeight(20);
+            imageClip.setArcWidth(20);
+            imageClip.setArcHeight(20);
 
-            background.setClip(clip);
-
+            background.setClip(imageClip);
             banner.getChildren().add(background);
-
-        } else {
-
-            banner.setStyle(
-                    "-fx-background-color: #79513e;" +
-                            "-fx-background-radius: 20;"
-            );
         }
 
         Rectangle overlay = new Rectangle();
 
-        overlay.widthProperty().bind(
-                banner.widthProperty()
-        );
-
-        overlay.heightProperty().bind(
-                banner.heightProperty()
-        );
-
-        overlay.setFill(
-                Color.web(DARK, 0.45)
-        );
+        overlay.widthProperty().bind(banner.widthProperty());
+        overlay.heightProperty().bind(banner.heightProperty());
 
         overlay.setArcWidth(20);
         overlay.setArcHeight(20);
+        overlay.setFill(Color.web(DARK, 0.45));
+        overlay.setMouseTransparent(true);
 
         VBox bannerText = new VBox(5);
-
-        bannerText.setAlignment(
-                Pos.CENTER_LEFT
-        );
-
-        bannerText.setPadding(
-                new Insets(15, 25, 15, 28)
-        );
+        bannerText.setAlignment(Pos.CENTER_LEFT);
+        bannerText.setPadding(new Insets(15, 25, 15, 28));
 
         Label title = new Label("My Profile");
-
-        title.setFont(
-                Font.font("Serif", 25)
-        );
-
+        title.setFont(Font.font("Serif", 25));
         title.setTextFill(Color.WHITE);
-
-        title.setStyle(
-                "-fx-font-weight: bold;"
-        );
+        title.setStyle("-fx-font-weight: bold;");
 
         Label subtitle = new Label(
                 "Manage your account information"
         );
 
-        subtitle.setFont(
-                Font.font("Serif", 12)
-        );
+        subtitle.setFont(Font.font("Serif", 12));
+        subtitle.setTextFill(Color.web("#fff4e9"));
 
-        subtitle.setTextFill(
-                Color.web("#fff4e9")
-        );
+        bannerText.getChildren().addAll(title, subtitle);
 
-        bannerText.getChildren().addAll(
-                title,
-                subtitle
-        );
+        StackPane.setAlignment(bannerText, Pos.CENTER_LEFT);
 
-        StackPane.setAlignment(
-                bannerText,
-                Pos.CENTER_LEFT
-        );
-
-        banner.getChildren().addAll(
-                overlay,
-                bannerText
-        );
+        banner.getChildren().addAll(overlay, bannerText);
 
         return banner;
     }
-
 
     // ================= PROFILE CARD =================
 
     private static VBox createProfileCard() {
 
         VBox card = new VBox(9);
-
-        card.setPadding(
-                new Insets(12)
-        );
-
+        card.setPadding(new Insets(12));
         card.setMinWidth(0);
         card.setMaxWidth(Double.MAX_VALUE);
-
         card.setStyle(cardStyle());
 
         HBox userInfo = new HBox(10);
-
-        userInfo.setAlignment(
-                Pos.CENTER_LEFT
-        );
+        userInfo.setAlignment(Pos.CENTER_LEFT);
 
         StackPane avatar = createAvatar();
 
         VBox details = new VBox(4);
+        details.setAlignment(Pos.CENTER_LEFT);
 
-        details.setAlignment(
-                Pos.CENTER_LEFT
-        );
+        displayedUsername = new Label(getUserName());
+        displayedUsername.setFont(Font.font("Serif", 18));
+        displayedUsername.setTextFill(Color.web(DARK));
+        displayedUsername.setStyle("-fx-font-weight: bold;");
 
-        Label name = new Label(getUserName());
-
-        name.setFont(
-                Font.font("Serif", 18)
-        );
-
-        name.setTextFill(
-                Color.web(DARK)
-        );
-
-        name.setStyle(
-                "-fx-font-weight: bold;"
-        );
-
-        Label email = new Label(
-                "✉   " + getUserEmail()
-        );
-
-        email.setFont(
-                Font.font("Serif", 10)
-        );
-
-        email.setTextFill(
-                Color.web(TEXT)
-        );
-
+        Label email = new Label("✉   " + getUserEmail());
+        email.setFont(Font.font("Serif", 10));
+        email.setTextFill(Color.web(TEXT));
         email.setWrapText(true);
 
-        details.getChildren().addAll(
-                name,
-                email
-        );
+        details.getChildren().addAll(displayedUsername, email);
+        HBox.setHgrow(details, Priority.ALWAYS);
 
-        HBox.setHgrow(
-                details,
-                Priority.ALWAYS
-        );
-
-        userInfo.getChildren().addAll(
-                avatar,
-                details
-        );
-
-        Separator separator = new Separator();
+        userInfo.getChildren().addAll(avatar, details);
 
         HBox statistics = new HBox(4);
-
-        statistics.setAlignment(
-                Pos.CENTER
-        );
+        statistics.setAlignment(Pos.CENTER);
 
         VBox orders = createStat(
                 "▣",
@@ -419,9 +286,7 @@ public class ProfilePage {
                 "Favorites"
         );
 
-        VBox rating = createStat(
-                "★", "4.7", "Rating"
-        );
+        VBox rating = createStat("★", "4.7", "Rating");
 
         HBox.setHgrow(orders, Priority.ALWAYS);
         HBox.setHgrow(favorites, Priority.ALWAYS);
@@ -437,7 +302,7 @@ public class ProfilePage {
 
         card.getChildren().addAll(
                 userInfo,
-                separator,
+                new Separator(),
                 statistics
         );
 
@@ -449,79 +314,48 @@ public class ProfilePage {
     private static StackPane createAvatar() {
 
         StackPane avatar = new StackPane();
-
         avatar.setMinSize(65, 65);
         avatar.setPrefSize(65, 65);
         avatar.setMaxSize(65, 65);
 
         Circle outer = new Circle(32);
-
-        outer.setFill(
-                Color.web("#f0dfcf")
-        );
-
-        outer.setStroke(
-                Color.web(BORDER)
-        );
-
+        outer.setFill(Color.web("#f0dfcf"));
+        outer.setStroke(Color.web(BORDER));
         outer.setStrokeWidth(1.2);
 
         Circle head = new Circle(9);
-
-        head.setFill(
-                Color.web("#684737")
-        );
-
+        head.setFill(Color.web("#684737"));
         head.setTranslateY(-8);
 
         Ellipse body = new Ellipse(17, 13);
-
-        body.setFill(
-                Color.web("#684737")
-        );
-
+        body.setFill(Color.web("#684737"));
         body.setTranslateY(17);
 
         StackPane avatarImage = new StackPane(
-                outer,
-                body,
-                head
+                outer, body, head
         );
 
         Circle editCircle = new Circle(9);
-
-        editCircle.setFill(
-                Color.web(DARK)
-        );
-
+        editCircle.setFill(Color.web(DARK));
         editCircle.setStroke(Color.WHITE);
-        editCircle.setStrokeWidth(1);
 
         Label editIcon = new Label("✎");
-
         editIcon.setTextFill(Color.WHITE);
-
-        editIcon.setFont(
-                Font.font(9)
-        );
+        editIcon.setFont(Font.font(9));
 
         StackPane editButton = new StackPane(
-                editCircle,
-                editIcon
+                editCircle, editIcon
         );
 
-        editButton.setOnMouseClicked(
-                e -> editProfile()
-        );
+        editButton.setStyle("-fx-cursor: hand;");
+        editButton.setOnMouseClicked(e -> editProfile());
 
         avatar.getChildren().addAll(
-                avatarImage,
-                editButton
+                avatarImage, editButton
         );
 
         StackPane.setAlignment(
-                editButton,
-                Pos.BOTTOM_RIGHT
+                editButton, Pos.BOTTOM_RIGHT
         );
 
         return avatar;
@@ -532,64 +366,30 @@ public class ProfilePage {
     private static VBox createStat(
             String icon,
             String number,
-            String labelText
-    ) {
+            String labelText) {
 
         VBox box = new VBox(2);
-
-        box.setAlignment(
-                Pos.CENTER
-        );
+        box.setAlignment(Pos.CENTER);
 
         HBox top = new HBox(3);
-
-        top.setAlignment(
-                Pos.CENTER
-        );
+        top.setAlignment(Pos.CENTER);
 
         Label iconLabel = new Label(icon);
-
-        iconLabel.setFont(
-                Font.font(12)
-        );
-
-        iconLabel.setTextFill(
-                Color.web(DARK)
-        );
+        iconLabel.setFont(Font.font(12));
+        iconLabel.setTextFill(Color.web(DARK));
 
         Label numberLabel = new Label(number);
+        numberLabel.setFont(Font.font("Serif", 13));
+        numberLabel.setTextFill(Color.web(DARK));
+        numberLabel.setStyle("-fx-font-weight: bold;");
 
-        numberLabel.setFont(
-                Font.font("Serif", 13)
-        );
-
-        numberLabel.setTextFill(
-                Color.web(DARK)
-        );
-
-        numberLabel.setStyle(
-                "-fx-font-weight: bold;"
-        );
-
-        top.getChildren().addAll(
-                iconLabel,
-                numberLabel
-        );
+        top.getChildren().addAll(iconLabel, numberLabel);
 
         Label label = new Label(labelText);
+        label.setFont(Font.font("Serif", 10));
+        label.setTextFill(Color.web(TEXT));
 
-        label.setFont(
-                Font.font("Serif", 10)
-        );
-
-        label.setTextFill(
-                Color.web(TEXT)
-        );
-
-        box.getChildren().addAll(
-                top,
-                label
-        );
+        box.getChildren().addAll(top, label);
 
         return box;
     }
@@ -597,7 +397,6 @@ public class ProfilePage {
     private static Region createVerticalDivider() {
 
         Region divider = new Region();
-
         divider.setPrefWidth(1);
         divider.setMaxWidth(1);
         divider.setMinHeight(32);
@@ -614,52 +413,22 @@ public class ProfilePage {
     private static VBox createAboutCard() {
 
         VBox card = new VBox(5);
-
-        card.setPadding(
-                new Insets(11, 13, 11, 13)
-        );
-
+        card.setPadding(new Insets(11, 13, 11, 13));
         card.setMinWidth(0);
         card.setMaxWidth(Double.MAX_VALUE);
-
         card.setStyle(cardStyle());
 
-        Label title = new Label(
-                "❕  About Me"
-        );
+        Label title = new Label("♡  About Me");
+        title.setFont(Font.font("Serif", 13));
+        title.setTextFill(Color.web(DARK));
+        title.setStyle("-fx-font-weight: bold;");
 
-        title.setFont(
-                Font.font("Serif", 13)
-        );
+        Label about = new Label("Food lover ♡");
+        about.setFont(Font.font("Serif", 11));
+        about.setTextFill(Color.web(TEXT));
+        about.setPadding(new Insets(0, 0, 0, 15));
 
-        title.setTextFill(
-                Color.web(DARK)
-        );
-
-        title.setStyle(
-                "-fx-font-weight: bold;"
-        );
-
-        Label about = new Label(
-                "Food lover ♡"
-        );
-
-        about.setFont(
-                Font.font("Serif", 11)
-        );
-
-        about.setTextFill(
-                Color.web(TEXT)
-        );
-
-        about.setPadding(
-                new Insets(0, 0, 0, 15)
-        );
-
-        card.getChildren().addAll(
-                title,
-                about
-        );
+        card.getChildren().addAll(title, about);
 
         return card;
     }
@@ -669,68 +438,38 @@ public class ProfilePage {
     private static VBox createSettingsCard() {
 
         VBox card = new VBox(0);
-
-        card.setPadding(
-                new Insets(9, 11, 7, 11)
-        );
-
+        card.setPadding(new Insets(9, 11, 7, 11));
         card.setMinWidth(0);
         card.setMaxWidth(Double.MAX_VALUE);
-
         card.setStyle(cardStyle());
 
-        Label title = new Label(
-                "⚙  Account Settings"
-        );
-
-        title.setFont(
-                Font.font("Serif", 13)
-        );
-
-        title.setTextFill(
-                Color.web(DARK)
-        );
-
-        title.setStyle(
-                "-fx-font-weight: bold;"
-        );
-
-        title.setPadding(
-                new Insets(2, 0, 6, 0)
-        );
-
-        card.getChildren().add(title);
-        card.getChildren().add(new Separator());
+        Label title = new Label("⚙  Account Settings");
+        title.setFont(Font.font("Serif", 13));
+        title.setTextFill(Color.web(DARK));
+        title.setStyle("-fx-font-weight: bold;");
+        title.setPadding(new Insets(2, 0, 6, 0));
 
         card.getChildren().addAll(
-
+                title,
+                new Separator(),
                 createSettingRow(
-                        "♟",
-                        "Edit Profile",
+                        "✎", "Edit Profile",
                         ProfilePage::editProfile
                 ),
-
                 createSettingRow(
-                        "♙",
-                        "Change Password",
+                        "♙", "Change Password",
                         ProfilePage::changePassword
                 ),
-
                 createSettingRow(
-                        "●",
-                        "Delivery Addresses",
+                        "⌖", "Delivery Addresses",
                         ProfilePage::deliveryAddresses
                 ),
-
                 createSettingRow(
-                        "▰",
-                        "Payment Methods",
+                        "▰", "Payment Methods",
                         ProfilePage::paymentMethods
                 ),
-
                 createSettingRow(
-                        "♟",
-                        "Notifications",
+                        "♧", "Notifications",
                         ProfilePage::notifications
                 )
         );
@@ -741,96 +480,55 @@ public class ProfilePage {
     private static HBox createSettingRow(
             String icon,
             String text,
-            Runnable action
-    ) {
+            Runnable action) {
 
         HBox row = new HBox(6);
-
-        row.setAlignment(
-                Pos.CENTER_LEFT
-        );
-
-        row.setPadding(
-                new Insets(5, 2, 5, 2)
-        );
-
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(5, 2, 5, 2));
         row.setMinHeight(30);
         row.setMaxWidth(Double.MAX_VALUE);
 
         Label iconLabel = new Label(icon);
-
-        iconLabel.setFont(
-                Font.font(11)
-        );
-
-        iconLabel.setTextFill(
-                Color.web(DARK)
-        );
-
+        iconLabel.setFont(Font.font(11));
+        iconLabel.setTextFill(Color.web(DARK));
         iconLabel.setMinWidth(16);
 
         Label title = new Label(text);
-
-        title.setFont(
-                Font.font("Serif", 10)
-        );
-
-        title.setTextFill(
-                Color.web(TEXT)
-        );
-
-        title.setWrapText(true);
+        title.setFont(Font.font("Serif", 10));
+        title.setTextFill(Color.web(TEXT));
 
         Region spacer = new Region();
-
-        HBox.setHgrow(
-                spacer,
-                Priority.ALWAYS
-        );
+        HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Label arrow = new Label("›");
-
-        arrow.setFont(
-                Font.font(15)
-        );
-
-        arrow.setTextFill(
-                Color.web(DARK)
-        );
+        arrow.setFont(Font.font(15));
+        arrow.setTextFill(Color.web(DARK));
 
         row.getChildren().addAll(
-                iconLabel,
-                title,
-                spacer,
-                arrow
+                iconLabel, title, spacer, arrow
         );
 
-        row.setStyle(
-                "-fx-cursor: hand;" +
+        String normalStyle =
+                "-fx-background-color: transparent;" +
+                        "-fx-cursor: hand;" +
                         "-fx-border-color: transparent transparent " +
-                        BORDER + " transparent;"
+                        BORDER + " transparent;";
+
+        String hoverStyle =
+                "-fx-background-color: " + LIGHT + ";" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-cursor: hand;";
+
+        row.setStyle(normalStyle);
+
+        row.setOnMouseClicked(e -> action.run());
+
+        row.setOnMouseEntered(
+                e -> row.setStyle(hoverStyle)
         );
 
-        row.setOnMouseClicked(
-                e -> action.run()
-        );
-
-        row.setOnMouseEntered(e ->
-                row.setStyle(
-                        "-fx-background-color: " + LIGHT + ";" +
-                                "-fx-cursor: hand;" +
-                                "-fx-border-color: transparent transparent " +
-                                BORDER + " transparent;"
-                )
-        );
-
-        row.setOnMouseExited(e ->
-                row.setStyle(
-                        "-fx-background-color: transparent;" +
-                                "-fx-cursor: hand;" +
-                                "-fx-border-color: transparent transparent " +
-                                BORDER + " transparent;"
-                )
+        row.setOnMouseExited(
+                e -> row.setStyle(normalStyle)
         );
 
         return row;
@@ -838,184 +536,656 @@ public class ProfilePage {
 
     // ================= LOGOUT =================
 
+
     private static Button createLogoutButton() {
 
-        Button logout = new Button(
-                "⇥   Log Out"
-        );
+        Button logout = new Button("↪   Log Out");
 
         logout.setMaxWidth(Double.MAX_VALUE);
-        logout.setPrefHeight(34);
-        logout.setMinHeight(32);
-
-        logout.setFont(
-                Font.font("Serif", 12)
-        );
+        logout.setPrefHeight(42);
+        logout.setFont(Font.font("Georgia", 13));
 
         logout.setStyle(
-                "-fx-background-color: " + DARK + ";" +
-                        "-fx-text-fill: " + WHITE + ";" +
-                        "-fx-background-radius: 16;" +
+                "-fx-background-color: #3b302a;" +
+                        "-fx-text-fill: #fff8f0;" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-font-weight: bold;" +
                         "-fx-cursor: hand;"
         );
 
         logout.setOnAction(e -> {
 
-            Alert alert = new Alert(
-                    Alert.AlertType.CONFIRMATION
+            Dialog<ButtonType> dialog = new Dialog<>();
+            dialog.setTitle("Log Out");
+            dialog.setHeaderText(null);
+
+            DialogPane pane = dialog.getDialogPane();
+
+            pane.setStyle(
+                    "-fx-background-color: #fff8f0;" +
+                            "-fx-border-color: #d6c8ba;" +
+                            "-fx-border-width: 1;"
             );
 
-            alert.setTitle("Log Out");
+            pane.setPrefWidth(420);
 
-            alert.setHeaderText(
-                    "Are you sure you want to log out?"
+            StackPane iconBox = new StackPane();
+            iconBox.setPrefSize(65, 65);
+            iconBox.setMaxSize(65, 65);
+
+            Circle circle = new Circle(31);
+            circle.setFill(Color.web("#f0e4d8"));
+
+            Label icon = new Label("↪");
+            icon.setFont(Font.font("Georgia", 31));
+            icon.setTextFill(Color.web("#3b302a"));
+
+            iconBox.getChildren().addAll(circle, icon);
+
+            Label heading = new Label("Leaving so soon?");
+            heading.setFont(Font.font("Georgia", 23));
+            heading.setTextFill(Color.web("#3b302a"));
+            heading.setStyle("-fx-font-weight: bold;");
+
+            Label message = new Label(
+                    "Are you sure you want to log out?\n" +
+                            "We'll be here when you come back."
             );
 
-            alert.setContentText(
-                    "You will return to the login page."
+            message.setFont(Font.font("Arial", 13));
+            message.setTextFill(Color.web("#6e615b"));
+            message.setTextAlignment(
+                    javafx.scene.text.TextAlignment.CENTER
+            );
+            message.setAlignment(Pos.CENTER);
+            message.setWrapText(true);
+
+            VBox content = new VBox(16);
+            content.setAlignment(Pos.CENTER);
+            content.setPadding(new Insets(28, 25, 20, 25));
+
+            content.getChildren().addAll(
+                    iconBox,
+                    heading,
+                    message
             );
 
-            Optional<ButtonType> result =
-                    alert.showAndWait();
+            pane.setContent(content);
 
-            if (result.isPresent()
-                    && result.get() == ButtonType.OK) {
+            ButtonType confirmType = new ButtonType(
+                    "Yes, Log Out",
+                    ButtonBar.ButtonData.OK_DONE
+            );
 
-                Scene scene = logout.getScene();
+            ButtonType cancelType = new ButtonType(
+                    "Cancel",
+                    ButtonBar.ButtonData.CANCEL_CLOSE
+            );
 
-                if (scene != null
-                        && scene.getWindow() instanceof Stage) {
+            pane.getButtonTypes().addAll(
+                    cancelType,
+                    confirmType
+            );
 
-                    Stage stage = (Stage) scene.getWindow();
+            Button confirmButton =
+                    (Button) pane.lookupButton(confirmType);
+
+            confirmButton.setStyle(
+                    "-fx-background-color: #3b302a;" +
+                            "-fx-text-fill: white;" +
+                            "-fx-background-radius: 10;" +
+                            "-fx-font-size: 12px;" +
+                            "-fx-font-weight: bold;" +
+                            "-fx-padding: 11 22;" +
+                            "-fx-cursor: hand;"
+            );
+
+            Button cancelButton =
+                    (Button) pane.lookupButton(cancelType);
+
+            cancelButton.setStyle(
+                    "-fx-background-color: #eae0d5;" +
+                            "-fx-text-fill: #3b302a;" +
+                            "-fx-background-radius: 10;" +
+                            "-fx-font-size: 12px;" +
+                            "-fx-padding: 11 22;" +
+                            "-fx-cursor: hand;"
+            );
+
+            dialog.initOwner(logout.getScene().getWindow());
+
+            dialog.showAndWait().ifPresent(result -> {
+
+                if (result == confirmType) {
+
+                    Stage stage = (Stage)
+                            logout.getScene().getWindow();
 
                     try {
-
                         new LoginFrame().start(stage);
-
                     } catch (Exception ex) {
-
                         ex.printStackTrace();
                     }
                 }
-            }
+            });
         });
 
         return logout;
     }
 
-    // ================= PROFILE ACTIONS =================
+
+    // ================= EDIT PROFILE =================
 
     private static void editProfile() {
 
-        TextInputDialog nameDialog =
-                new TextInputDialog("NAME");
+        Dialog<String> dialog = new Dialog<>();
+        dialog.setTitle("Edit Profile");
+        dialog.setHeaderText(null);
 
-        nameDialog.setTitle("Edit Profile");
+        Label heading = dialogHeading("Edit Your Profile");
 
-        nameDialog.setHeaderText(
-                "Edit your name"
+        Label subtitle = dialogSubtitle(
+                "Update your personal information"
         );
 
-        nameDialog.setContentText("Name:");
+        TextField nameField = new TextField(getUserName());
+        nameField.setPromptText("Enter your username");
+        styleInput(nameField);
 
-        nameDialog.showAndWait().ifPresent(name ->
-
-                showMessage(
-                        "Profile",
-                        "Your name entered: " + name +
-                                "\nConnect this field to your user data to save it."
-                )
+        VBox content = new VBox(12,
+                heading,
+                subtitle,
+                fieldLabel("Full Name"),
+                nameField
         );
+
+        content.setPadding(new Insets(20));
+        dialog.getDialogPane().setContent(content);
+
+        ButtonType save = new ButtonType(
+                "Save Changes",
+                ButtonBar.ButtonData.OK_DONE
+        );
+
+        dialog.getDialogPane().getButtonTypes().addAll(
+                save, ButtonType.CANCEL
+        );
+
+        styleDialog(dialog);
+
+        Button saveButton = (Button)
+                dialog.getDialogPane().lookupButton(save);
+
+        saveButton.addEventFilter(
+                javafx.event.ActionEvent.ACTION,
+                event -> {
+
+                    if (nameField.getText().trim().isEmpty()) {
+                        showMessage(
+                                "Invalid Name",
+                                "Please enter a valid username."
+                        );
+                        event.consume();
+                    }
+                }
+        );
+
+        dialog.setResultConverter(button ->
+                button == save
+                        ? nameField.getText().trim()
+                        : null
+        );
+
+        dialog.showAndWait().ifPresent(newName -> {
+
+            AuthService.updateDisplayName(
+                    LoginFrame.currentAccountType,
+                    LoginFrame.currentEmail,
+                    newName
+            );
+
+            LoginFrame.currentUsername = newName;
+
+            if (displayedUsername != null) {
+                displayedUsername.setText(newName);
+            }
+
+            showMessage(
+                    "Profile Updated",
+                    "Your name has been updated successfully!"
+            );
+        });
     }
+
+    // ================= CHANGE PASSWORD =================
 
     private static void changePassword() {
 
         Dialog<ButtonType> dialog = new Dialog<>();
-
         dialog.setTitle("Change Password");
+        dialog.setHeaderText(null);
 
-        PasswordField oldPassword = new PasswordField();
+        Label heading = dialogHeading("Change Password");
 
-        oldPassword.setPromptText(
-                "Current password"
+        Label subtitle = dialogSubtitle(
+                "Keep your account secure"
         );
 
-        PasswordField newPassword = new PasswordField();
+        PasswordField oldField = new PasswordField();
+        oldField.setPromptText("Current password");
 
-        newPassword.setPromptText(
-                "New password"
+        PasswordField newField = new PasswordField();
+        newField.setPromptText("At least 8 characters");
+
+        PasswordField confirmField = new PasswordField();
+        confirmField.setPromptText("Repeat new password");
+
+        styleInput(oldField);
+        styleInput(newField);
+        styleInput(confirmField);
+
+        VBox content = new VBox(10,
+                heading,
+                subtitle,
+                fieldLabel("Current Password"),
+                oldField,
+                fieldLabel("New Password"),
+                newField,
+                fieldLabel("Confirm Password"),
+                confirmField
         );
 
-        PasswordField confirmPassword = new PasswordField();
+        content.setPadding(new Insets(20));
+        dialog.getDialogPane().setContent(content);
 
-        confirmPassword.setPromptText(
-                "Confirm new password"
+        ButtonType save = new ButtonType(
+                "Save Changes",
+                ButtonBar.ButtonData.OK_DONE
         );
-
-        VBox fields = new VBox(
-                7,
-                oldPassword,
-                newPassword,
-                confirmPassword
-        );
-
-        fields.setPadding(
-                new Insets(10)
-        );
-
-        dialog.getDialogPane().setContent(fields);
 
         dialog.getDialogPane().getButtonTypes().addAll(
-                ButtonType.OK,
-                ButtonType.CANCEL
+                save, ButtonType.CANCEL
+        );
+
+        styleDialog(dialog);
+
+        Button saveButton = (Button)
+                dialog.getDialogPane().lookupButton(save);
+
+        saveButton.addEventFilter(
+                javafx.event.ActionEvent.ACTION,
+                event -> {
+
+                    if (oldField.getText().isEmpty()) {
+                        showMessage(
+                                "Invalid Password",
+                                "Please enter your current password."
+                        );
+                        event.consume();
+                        return;
+                    }
+
+                    if (newField.getText().length() < 8) {
+                        showMessage(
+                                "Invalid Password",
+                                "New password must contain at least 8 characters."
+                        );
+                        event.consume();
+                        return;
+                    }
+
+                    if (!newField.getText().equals(
+                            confirmField.getText())) {
+
+                        showMessage(
+                                "Password Mismatch",
+                                "New passwords do not match."
+                        );
+
+                        event.consume();
+                        return;
+                    }
+
+                    boolean changed = AuthService.changePassword(
+                            LoginFrame.currentAccountType,
+                            LoginFrame.currentEmail,
+                            oldField.getText(),
+                            newField.getText()
+                    );
+
+                    if (!changed) {
+                        showMessage(
+                                "Incorrect Password",
+                                "Current password is incorrect or the account is unavailable."
+                        );
+                        event.consume();
+                    }
+                }
         );
 
         dialog.showAndWait().ifPresent(result -> {
 
-            if (result == ButtonType.OK) {
-
-                if (newPassword.getText().isEmpty()
-                        || !newPassword.getText().equals(
-                        confirmPassword.getText())) {
-
-                    showMessage(
-                            "Error",
-                            "Please enter matching new passwords."
-                    );
-
-                } else {
-
-                    showMessage(
-                            "Password",
-                            "Password form completed. Connect it to your account data to save changes."
-                    );
-                }
+            if (result == save) {
+                showMessage(
+                        "Success",
+                        "Password Changed Successfully!"
+                );
             }
         });
     }
 
+    // ================= DELIVERY ADDRESSES =================
+
     private static void deliveryAddresses() {
 
-        showMessage(
+        manageTextEntries(
                 "Delivery Addresses",
-                "Your saved delivery addresses will appear here."
+                "Enter delivery address",
+                savedAddresses
         );
     }
+
+    // ================= PAYMENT METHODS =================
 
     private static void paymentMethods() {
 
-        showMessage(
+        manageTextEntries(
                 "Payment Methods",
-                "Your saved payment methods will appear here."
+                "Payment method label (e.g. Cash on Delivery)",
+                savedPaymentMethods
         );
     }
 
+    // ================= ADD / REMOVE ENTRIES =================
+
+    private static void manageTextEntries(
+            String title,
+            String placeholder,
+            List<String> entries) {
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle(title);
+        dialog.setHeaderText(null);
+
+        Label heading = dialogHeading(title);
+
+        Label subtitle = dialogSubtitle(
+                "Add or remove your saved information"
+        );
+
+        ListView<String> list = new ListView<>();
+        list.getItems().setAll(entries);
+        list.setPrefHeight(170);
+
+        list.setStyle(
+                "-fx-background-color: " + WHITE + ";" +
+                        "-fx-border-color: " + BORDER + ";"
+        );
+
+        TextField input = new TextField();
+        input.setPromptText(placeholder);
+        styleInput(input);
+
+        Button add = new Button("+ Add");
+        Button remove = new Button("Remove Selected");
+
+        styleActionButton(add, true);
+        styleActionButton(remove, false);
+
+        add.setOnAction(e -> {
+
+            String value = input.getText().trim();
+
+            if (value.isEmpty()) {
+                showMessage(
+                        "Empty Field",
+                        "Please enter a value first."
+                );
+                return;
+            }
+
+            if (list.getItems().contains(value)) {
+                showMessage(
+                        "Duplicate Entry",
+                        "This entry already exists."
+                );
+                return;
+            }
+
+            list.getItems().add(value);
+            input.clear();
+        });
+
+        remove.setOnAction(e -> {
+
+            int index = list.getSelectionModel()
+                    .getSelectedIndex();
+
+            if (index < 0) {
+                showMessage(
+                        "No Selection",
+                        "Please select an entry to remove."
+                );
+                return;
+            }
+
+            list.getItems().remove(index);
+        });
+
+        HBox actions = new HBox(8, add, remove);
+        actions.setAlignment(Pos.CENTER_LEFT);
+
+        VBox content = new VBox(12,
+                heading,
+                subtitle,
+                list,
+                fieldLabel("New Entry"),
+                input,
+                actions
+        );
+
+        content.setPadding(new Insets(20));
+        dialog.getDialogPane().setContent(content);
+
+        ButtonType save = new ButtonType(
+                "Save Changes",
+                ButtonBar.ButtonData.OK_DONE
+        );
+
+        dialog.getDialogPane().getButtonTypes().addAll(
+                save, ButtonType.CANCEL
+        );
+
+        styleDialog(dialog);
+
+        dialog.showAndWait().ifPresent(result -> {
+
+            if (result == save) {
+
+                entries.clear();
+                entries.addAll(list.getItems());
+
+                showMessage(
+                        "Saved Successfully",
+                        "Your changes have been saved."
+                );
+            }
+        });
+    }
+
+    // ================= NOTIFICATIONS =================
+
     private static void notifications() {
 
-        showMessage(
-                "Notifications",
-                "Manage your order and delivery notifications here."
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Notification Settings");
+        dialog.setHeaderText(null);
+
+        Label heading = dialogHeading("Notifications");
+
+        Label subtitle = dialogSubtitle(
+                "Choose which notifications you want to receive"
         );
+
+        CheckBox orders = new CheckBox(
+                "Order and delivery notifications"
+        );
+
+        CheckBox promotions = new CheckBox(
+                "Offers and promotions"
+        );
+
+        orders.setSelected(orderNotifications);
+        promotions.setSelected(promotionNotifications);
+
+        String checkStyle =
+                "-fx-text-fill: " + DARK + ";" +
+                        "-fx-font-family: 'Serif';" +
+                        "-fx-font-size: 13px;";
+
+        orders.setStyle(checkStyle);
+        promotions.setStyle(checkStyle);
+
+        Label note = dialogSubtitle(
+                "Preferences are saved for this session. " +
+                        "No notification service is connected."
+        );
+
+        note.setWrapText(true);
+
+        VBox content = new VBox(14,
+                heading,
+                subtitle,
+                new Separator(),
+                orders,
+                promotions,
+                note
+        );
+
+        content.setPadding(new Insets(20));
+        dialog.getDialogPane().setContent(content);
+
+        ButtonType save = new ButtonType(
+                "Save Changes",
+                ButtonBar.ButtonData.OK_DONE
+        );
+
+        dialog.getDialogPane().getButtonTypes().addAll(
+                save, ButtonType.CANCEL
+        );
+
+        styleDialog(dialog);
+
+        dialog.showAndWait().ifPresent(result -> {
+
+            if (result == save) {
+
+                orderNotifications = orders.isSelected();
+                promotionNotifications = promotions.isSelected();
+
+                showMessage(
+                        "Preferences Saved",
+                        "Your notification preferences have been updated."
+                );
+            }
+        });
+    }
+
+    // ================= DIALOG STYLING =================
+
+    private static void styleDialog(Dialog<?> dialog) {
+
+        DialogPane pane = dialog.getDialogPane();
+
+        pane.setPrefWidth(440);
+
+        pane.setStyle(
+                "-fx-background-color: " + WHITE + ";" +
+                        "-fx-border-color: " + BORDER + ";" +
+                        "-fx-border-width: 1;" +
+                        "-fx-font-family: 'Serif';"
+        );
+
+        for (ButtonType type : pane.getButtonTypes()) {
+
+            Button button = (Button)
+                    pane.lookupButton(type);
+
+            if (button == null) continue;
+
+            boolean primary =
+                    type.getButtonData() ==
+                            ButtonBar.ButtonData.OK_DONE
+                            || type.getButtonData() ==
+                            ButtonBar.ButtonData.YES;
+
+            styleActionButton(button, primary);
+        }
+    }
+
+    private static void styleInput(TextInputControl field) {
+
+        field.setPrefHeight(38);
+
+        field.setStyle(
+                "-fx-background-color: " + WHITE + ";" +
+                        "-fx-text-fill: " + TEXT + ";" +
+                        "-fx-prompt-text-fill: " + MUTED + ";" +
+                        "-fx-border-color: " + BORDER + ";" +
+                        "-fx-border-radius: 10;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-padding: 9;" +
+                        "-fx-font-size: 12px;"
+        );
+    }
+
+    private static void styleActionButton(
+            Button button,
+            boolean primary) {
+
+        button.setStyle(
+                "-fx-background-color: " +
+                        (primary ? DARK : LIGHT) + ";" +
+                        "-fx-text-fill: " +
+                        (primary ? WHITE : DARK) + ";" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-padding: 8 18;" +
+                        "-fx-font-family: 'Serif';" +
+                        "-fx-font-size: 12px;" +
+                        "-fx-cursor: hand;"
+        );
+    }
+
+    private static Label dialogHeading(String text) {
+
+        Label label = new Label(text);
+        label.setFont(Font.font("Serif", 21));
+        label.setTextFill(Color.web(DARK));
+        label.setStyle("-fx-font-weight: bold;");
+
+        return label;
+    }
+
+    private static Label dialogSubtitle(String text) {
+
+        Label label = new Label(text);
+        label.setFont(Font.font("Serif", 12));
+        label.setTextFill(Color.web(MUTED));
+
+        return label;
+    }
+
+    private static Label fieldLabel(String text) {
+
+        Label label = new Label(text);
+
+        label.setStyle(
+                "-fx-text-fill: " + DARK + ";" +
+                        "-fx-font-size: 12px;" +
+                        "-fx-font-weight: bold;"
+        );
+
+        return label;
     }
 
     // ================= HELPERS =================
@@ -1033,20 +1203,19 @@ public class ProfilePage {
 
         try {
 
-            if (ProfilePage.class.getResource(
-                    "/" + fileName) == null) {
+            URL resource = ProfilePage.class.getResource(
+                    "/" + fileName
+            );
 
+            if (resource == null) {
                 return null;
             }
 
             Image image = new Image(
-                    ProfilePage.class
-                            .getResource("/" + fileName)
-                            .toExternalForm()
+                    resource.toExternalForm()
             );
 
             ImageView view = new ImageView(image);
-
             view.setPreserveRatio(false);
             view.setSmooth(true);
 
@@ -1064,8 +1233,7 @@ public class ProfilePage {
 
     private static void showMessage(
             String title,
-            String message
-    ) {
+            String message) {
 
         Alert alert = new Alert(
                 Alert.AlertType.INFORMATION
@@ -1075,6 +1243,7 @@ public class ProfilePage {
         alert.setHeaderText(null);
         alert.setContentText(message);
 
+        styleDialog(alert);
         alert.showAndWait();
     }
 }

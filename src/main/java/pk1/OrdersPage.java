@@ -1,4 +1,4 @@
-package pk1;
+ package pk1;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -380,7 +380,7 @@ public class OrdersPage {
         totalLabel = new Label("$0.00");
 
         HBox itemsRow = priceRow("Items", subtotalLabel);
-        HBox deliveryRow = priceRow("Delivery Fee", deliveryLabel);
+        HBox deliveryRow = priceRow("Delivery cost ", deliveryLabel);
 
         Separator separator = new Separator();
 
@@ -619,6 +619,7 @@ public class OrdersPage {
         }
 
         double subtotal = 0.0;
+        int itemCount = 0;
 
         for (CartItem item : cart.values()) {
             if (item.quantity <= 0 || item.price <= 0 ||
@@ -627,6 +628,7 @@ public class OrdersPage {
                 return;
             }
             subtotal += item.price * item.quantity;
+            itemCount += item.quantity;
         }
 
         if (subtotal <= 0.0) {
@@ -674,13 +676,9 @@ public class OrdersPage {
             cart.clear();
             refresh();
 
-            String deliveryMessage = delivery == 0.0
-                    ? "Free"
-                    : String.format(java.util.Locale.US, "$%.2f", delivery);
-
             showOrderSuccessDialog(
                     createdOrderNumber,
-                    subtotal,
+                    itemCount,
                     delivery,
                     total
             );
@@ -698,7 +696,7 @@ public class OrdersPage {
 
     private void showOrderSuccessDialog(
             int orderId,
-            double subtotal,
+            int itemCount,
             double delivery,
             double total) {
 
@@ -752,7 +750,7 @@ public class OrdersPage {
 
         Label items = new Label(
                 String.format(java.util.Locale.US,
-                        "Items                         $%.2f", subtotal)
+                        "Items                         %d Items", itemCount)
         );
 
         Label deliveryFee = new Label(

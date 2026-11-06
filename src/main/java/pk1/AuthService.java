@@ -2,36 +2,87 @@ package pk1;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Locale;
 
+/** In-memory demo authentication. Accounts reset when the application restarts. */
 public class AuthService {
-
-    // تخزين تجريبي للمستخدمين (يمكن استبداله لاحقاً بقاعدة بيانات أو ملفات)
     private static final Map<String, Customer> customers = new HashMap<>();
     private static final Map<String, Manager> managers = new HashMap<>();
     private static final Map<String, Driver> drivers = new HashMap<>();
+    private static final Map<String, String> passwords = new HashMap<>();
+    private static final Map<String, String> displayNames = new HashMap<>();
+    private static int nextId = 100;
 
     static {
-        // بيانات تجريبية للتجربة
-        customers.put("customer@roast.com", new Customer(1, "Noor Shakhsher", "customer@roast.com", "Nablus"));
-        managers.put("manager@roast.com", new Manager(1, "Admin Manager", "manager@roast.com"));
-        drivers.put("0599123456", new Driver(1, "Ahmed Driver", "0599123456"));
+        register("Customer", "Noor Shakhsher", "customer@roast.com", "12345");
+        register("Manager", "Admin Manager", "manager@roast.com", "12345");
+        register("Delivery Driver", "Ahmed Driver", "0599123456", "12345");
     }
 
-    public static Object authenticate(String accountType, String identifier, String password) {
-        // كلمة مرور افتراضية للتجربة لكل الحسابات: "12345"
-        if (!"12345".equals(password)) {
-            return null;
-        }
+    private static String normalize(String type, String identifier) {
+        if (identifier == null) return "";
+        String value = identifier.trim();
+        return "Delivery Driver".equals(type) ? value : value.toLowerCase(Locale.ROOT);
+    }
 
-        switch (accountType) {
-            case "Customer":
-                return customers.get(identifier);
-            case "Manager":
-                return managers.get(identifier);
-            case "Delivery Driver":
-                return drivers.get(identifier);
-            default:
-                return null;
+    private static String key(String type, String identifier) {
+        return type + ":" + normalize(type, identifier);
+    }
+
+    public static synchronized boolean register(String type, String name,
+                                                String identifier, String password) {
+        if (type == null || name == null || name.trim().isEmpty() ||
+                password == null || password.isEmpty()) return false;
+        String id = normalize(type, identifier);
+        if (id.isEmpty()) return false;
+        if ("Delivery Driver".equals(type)) {
+            if (!id.matches("[0-9+ -]{7,20}") || drivers.containsKey(id)) return false;
+            drivers.put(id, new Driver(nextId++, name.trim(), id));
+        } else if ("Customer".equals(type)) {
+            if (!(id.contains("@") && id.substring(id.indexOf("@") + 1).contains(".") && !id.contains(" ")) || customers.containsKey(id)) return false;
+            customers.put(id, new Customer(nextId++, name.trim(), id, "Nablus"));
+        } else if ("Manager".equals(type)) {
+            if (!(id.contains("@") && id.substring(id.indexOf("@") + 1).contains(".") && !id.contains(" ")) || managers.containsKey(id)) return false;
+            managers.put(id, new Manager(nextId++, name.trim(), id));
+        } else return false;
+        passwords.put(key(type, id), password);
+        displayNames.put(key(type, id), name.trim());
+        return true;
+    }
+
+    public static synchronized Object authenticate(String type, String identifier, String password) {
+        if (type == null || password == null) return null;
+        String id = normalize(type, identifier);
+        Object account;
+        switch (type) {
+            case "Customer": account = customers.get(id); break;
+            case "Manager": account = managers.get(id); break;
+            case "Delivery Driver": account = drivers.get(id); break;
+            default: return null;
+        }
+        if (account == null || !password.equals(passwords.get(key(type, id)))) return null;
+        return account;
+    }
+
+    public static synchronized boolean changePassword(String type, String identifier,
+                                                      String oldPassword, String newPassword) {
+        if (type == null || oldPassword == null || newPassword == null || newPassword.length() < 8)
+            return false;
+        String k = key(type, identifier);
+        if (!oldPassword.equals(passwords.get(k))) return false;
+        passwords.put(k, newPassword);
+        return true;
+    }
+
+    public static synchronized String getDisplayName(String type, String identifier) {
+        String name = displayNames.get(key(type, identifier));
+        return name == null ? "Guest" : name;
+    }
+
+    public static synchronized void updateDisplayName(String type, String identifier, String newName) {
+        if (newName != null && !newName.trim().isEmpty() &&
+                passwords.containsKey(key(type, identifier))) {
+            displayNames.put(key(type, identifier), newName.trim());
         }
     }
 }

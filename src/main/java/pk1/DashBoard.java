@@ -48,7 +48,7 @@ public class DashBoard {
             this.imageFile = imageFile;
         }
     }
-    public  int getFavoriteCount() {
+    public static int getFavoriteCount() {
         return favoriteMeals.size();
     }
     public void showDashboard(Stage stage) {

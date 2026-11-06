@@ -1,4 +1,3 @@
-
 package pk1;
 
 import javafx.application.Application;
@@ -25,6 +24,7 @@ public class LoginFrame extends Application {
     private static final String BORDER = "#b5a89e";
     public static String currentUsername = "";
     public static String currentEmail = "";
+    public static String currentAccountType = "Customer";
     private String selectedAccountType = "Customer";
 
     @Override
@@ -152,15 +152,6 @@ public class LoginFrame extends Application {
             String username = usernameField.getText().trim();
             String email = emailField.getText().trim();
             String password = passwordField.getText();
-            currentUsername = username;
-            currentEmail = email;
-            // Check Gmail format
-            if (!email.toLowerCase().endsWith("@gmail.com")) {
-
-                showGmailError();
-
-                return;
-            }
 
             if (username.isEmpty() ||
                     email.isEmpty() ||
@@ -172,6 +163,16 @@ public class LoginFrame extends Application {
                 );
                 return;
             }
+
+            Object account = AuthService.authenticate(selectedAccountType, email, password);
+            if (account == null) {
+                showMessage("Login Failed", "Invalid account or password. Please register first if you do not have an account.");
+                return;
+            }
+
+            currentUsername = AuthService.getDisplayName(selectedAccountType, email);
+            currentEmail = email;
+            currentAccountType = selectedAccountType;
 
             try {
 
@@ -446,6 +447,14 @@ public class LoginFrame extends Application {
                 return;
             }
 
+            if (password.length() < 8) {
+                showMessage("Password Error", "Password must contain at least 8 characters.");
+                return;
+            }
+            if (!AuthService.register(selectedAccountType, fullName, email, password)) {
+                showMessage("Registration Failed", "Invalid identifier or this account already exists. Use an email for Customer/Manager or phone for Delivery Driver.");
+                return;
+            }
             showRegistrationSuccess(stage, fullName, email);
         });
 
