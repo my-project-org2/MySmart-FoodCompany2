@@ -10,6 +10,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 
+import java.net.URL;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -42,6 +43,11 @@ public class OrdersPage {
 
     private static OrdersPage currentPage;
     private static Runnable backToMeals;
+
+    // دالة لربط زر العودة للقائمة
+    public static void setBackToMealsAction(Runnable action) {
+        backToMeals = action;
+    }
 
     // ================= ADD MEAL =================
 
@@ -220,7 +226,10 @@ public class OrdersPage {
 
         try {
             if (item.imageFile != null) {
-                image.setImage(new Image(getClass().getResource("/" + item.imageFile).toExternalForm()));
+                URL resourceUrl = getClass().getResource("/" + item.imageFile);
+                if (resourceUrl != null) {
+                    image.setImage(new Image(resourceUrl.toExternalForm()));
+                }
             }
         } catch (Exception ignored) {
         }
@@ -251,14 +260,14 @@ public class OrdersPage {
         HBox.setHgrow(details, Priority.ALWAYS);
 
         // Quantity Controls
-        HBox controls = new HBox(3);
+        HBox controls = new HBox(4);
         controls.setAlignment(Pos.CENTER);
 
-        Button minus = quantityButton("−");
+        Button minus = quantityButton("-");
         Label quantity = new Label(String.valueOf(item.quantity));
         quantity.setFont(Font.font(12));
         quantity.setTextFill(Color.web(DARK));
-        quantity.setMinWidth(15);
+        quantity.setMinWidth(18);
         quantity.setAlignment(Pos.CENTER);
 
         Button plus = quantityButton("+");
@@ -279,8 +288,8 @@ public class OrdersPage {
 
         controls.getChildren().addAll(minus, quantity, plus);
 
-        Button remove = new Button("×");
-        remove.setFont(Font.font(14));
+        Button remove = new Button("✕");
+        remove.setFont(Font.font(11));
         remove.setStyle(
                 "-fx-background-color: " + CREAM + ";" +
                         "-fx-text-fill: " + DARK + ";" +
@@ -301,17 +310,18 @@ public class OrdersPage {
     }
 
     private Button quantityButton(String text) {
-        Button button = new Button(text);
-        button.setPrefSize(23, 23);
-        button.setMinSize(23, 23);
-        button.setMaxSize(23, 23);
+        Button button = new Button();
+        button.setText(text);
+        button.setPrefSize(28, 28);
+        button.setMinSize(28, 28);
+        button.setMaxSize(28, 28);
 
         button.setStyle(
                 "-fx-background-color: " + DARK + ";" +
                         "-fx-text-fill: " + WHITE + ";" +
-                        "-fx-background-radius: 50%;" +
-                        "-fx-font-size: 12px;" +
-                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 6px;" +
+                        "-fx-font-size: 16px;" +
+                        "-fx-alignment: center;" +
                         "-fx-cursor: hand;"
         );
 
@@ -572,6 +582,11 @@ public class OrdersPage {
     // ================= CREATE ORDER =================
 
     private void createOrder() {
+        if (!ManagerDashboard.isRestaurantOpen) {
+            showMessage("Restaurant Closed", "Sorry, the restaurant is currently closed by the manager and cannot accept new orders.");
+            return;
+        }
+
         if (cart.isEmpty()) {
             showMessage("Empty Order", "Please add at least one meal before creating an order.");
             return;
@@ -593,7 +608,8 @@ public class OrdersPage {
         }
 
         try {
-            Customer customer = new Customer(1, "Midnight Roast Admin", "midnight.roast.delivery@gmail.com", "Nablus");            Restaurant restaurant = new Restaurant(1, "Midnight Roast", true, null);
+            Customer customer = new Customer(1, "Midnight Roast Admin", "midnight.roast.delivery@gmail.com", "Nablus");
+            Restaurant restaurant = new Restaurant(1, "Midnight Roast", ManagerDashboard.isRestaurantOpen, null);
 
             OrderService orderService = new OrderService(new DeliveryService(new NotificationService()));
 
