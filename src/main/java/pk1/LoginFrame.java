@@ -640,6 +640,7 @@ public class LoginFrame extends Application {
 
     // ================= ACCOUNT TYPES =================
 
+
     private HBox createAccountTypes() {
 
         ToggleGroup group = new ToggleGroup();
@@ -653,34 +654,25 @@ public class LoginFrame extends Application {
         ToggleButton driverButton =
                 createAccountButton("♧", "Delivery Driver");
 
+        // Put all three buttons in one group
         customerButton.setToggleGroup(group);
         managerButton.setToggleGroup(group);
         driverButton.setToggleGroup(group);
 
-        customerButton.setSelected(true);
+        // Select Customer by default
+        group.selectToggle(customerButton);
         selectedAccountType = "Customer";
 
-        HBox accountTypes = new HBox(10);
-        accountTypes.setAlignment(Pos.CENTER);
-
-        HBox.setHgrow(customerButton, Priority.ALWAYS);
-        HBox.setHgrow(managerButton, Priority.ALWAYS);
-        HBox.setHgrow(driverButton, Priority.ALWAYS);
-
-        accountTypes.getChildren().addAll(
-                customerButton,
-                managerButton,
-                driverButton
-        );
-
-        updateAccountButtonStyle(
-                customerButton,
-                managerButton,
-                driverButton
-        );
-
+        // Prevent deselecting the last selected button
         group.selectedToggleProperty().addListener(
                 (observable, oldToggle, newToggle) -> {
+
+                    if (newToggle == null) {
+                        if (oldToggle != null) {
+                            group.selectToggle(oldToggle);
+                        }
+                        return;
+                    }
 
                     if (newToggle == customerButton) {
                         selectedAccountType = "Customer";
@@ -700,8 +692,29 @@ public class LoginFrame extends Application {
                 }
         );
 
+        HBox accountTypes = new HBox(10);
+        accountTypes.setAlignment(Pos.CENTER);
+
+        HBox.setHgrow(customerButton, Priority.ALWAYS);
+        HBox.setHgrow(managerButton, Priority.ALWAYS);
+        HBox.setHgrow(driverButton, Priority.ALWAYS);
+
+        accountTypes.getChildren().addAll(
+                customerButton,
+                managerButton,
+                driverButton
+        );
+
+        // Apply the initial selected style
+        updateAccountButtonStyle(
+                customerButton,
+                managerButton,
+                driverButton
+        );
+
         return accountTypes;
     }
+
 
     // ================= COMMON PAGE DESIGN =================
 
