@@ -170,7 +170,22 @@ public class LoginFrame extends Application {
                 return;
             }
 */
-            currentUsername = AuthService.getDisplayName(selectedAccountType, email);
+
+            String savedName = AuthService.getDisplayName(
+                    selectedAccountType, email
+            );
+
+            if (savedName == null ||
+                    savedName.trim().isEmpty() ||
+                    savedName.equalsIgnoreCase("Guest")) {
+
+                currentUsername = username;
+
+            } else {
+
+                currentUsername = savedName;
+            }
+
             currentEmail = email;
             currentAccountType = selectedAccountType;
 
