@@ -1,8 +1,10 @@
+
 package pk1;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,8 +29,10 @@ public class OrderServiceTest {
     @Test
     public void testPlaceValidOrder() {
         Order order = orderService.placeOrder(1, customer, restaurant, "Nablus Main St.");
-        orderService.addItemToOrder(order, itemAvailable, 2); // 2 * 25 = 50
-        orderService.confirmOrder(order);
+
+        orderService.addItemToOrder(order, itemAvailable, 2);
+
+        orderService.confirmOrder(order, new ArrayList<Driver>());
 
         assertEquals(Order.OrderStatus.CONFIRMED, order.getStatus());
         assertEquals(50.0, order.calculateTotal());
@@ -38,7 +42,6 @@ public class OrderServiceTest {
     public void testRejectUnavailableItem() {
         Order order = orderService.placeOrder(1, customer, restaurant, "Nablus Main St.");
 
-        // يجب أن يرمي استثناء عند إضافة صنف غير متوفر (US2.2)
         assertThrows(IllegalArgumentException.class, () -> {
             orderService.addItemToOrder(order, itemUnavailable, 1);
         });
@@ -47,6 +50,7 @@ public class OrderServiceTest {
     @Test
     public void testCancelPendingOrderSuccess() {
         Order order = orderService.placeOrder(1, customer, restaurant, "Nablus Main St.");
+
         boolean cancelled = orderService.cancelOrder(order);
 
         assertTrue(cancelled);
@@ -56,11 +60,12 @@ public class OrderServiceTest {
     @Test
     public void testCancelPreparingOrderFails() {
         Order order = orderService.placeOrder(1, customer, restaurant, "Nablus Main St.");
-        order.setStatus(Order.OrderStatus.PREPARING); // دخل التحضير
+
+        order.setStatus(Order.OrderStatus.PREPARING);
 
         boolean cancelled = orderService.cancelOrder(order);
 
-        assertFalse(cancelled, "Preparing order should not be cancelled (US2.4)");
+        assertFalse(cancelled);
         assertEquals(Order.OrderStatus.PREPARING, order.getStatus());
     }
 }

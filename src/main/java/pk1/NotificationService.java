@@ -7,12 +7,19 @@ import java.util.Properties;
 
 public class NotificationService {
 
-
     private static final String SENDER_EMAIL = "midnight.roast.delivery@gmail.com";
-
-    // كلمة مرور التطبيق (App Password) المكونة من 16 حرفاً من إعدادات جوجل
     private static final String APP_PASSWORD = "vxzh mcih xfwz pezg";
 
+    /**
+     * دالة غير استاتيكية لكي يتم عمل Mock لها بسهولة في اختبارات الـ Mockito (US3.3, US3.4)
+     */
+    public boolean sendNotification(String messageBody) {
+        return sendEmailNotification(SENDER_EMAIL, "Order Notification", messageBody);
+    }
+
+    /**
+     * الدالة الفعلية لإرسال الإيميلات عبر سيرفر Gmail
+     */
     public static boolean sendEmailNotification(String recipientEmail, String subject, String body) {
         Properties props = new Properties();
         props.put("mail.smtp.auth", "true");

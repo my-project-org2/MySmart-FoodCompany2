@@ -6,12 +6,18 @@ import java.util.List;
 
 public class OrderService {
 
-    private double minOrderValue = 20.0;
-    private DeliveryService deliveryService;
+    private final double minOrderValue = 20.0;
+    private final DeliveryService deliveryService;
 
     // القائمة المشتركة التي تخزن الطلبات في الذاكرة لتظهر مباشرة في لوحة المدير
     public static ObservableList<Order> allOrders = FXCollections.observableArrayList();
 
+    // 1. مُنشئ فارغ آمن (يتجنب خطأ الـ DeliveryService)
+    public OrderService() {
+        this.deliveryService = null;
+    }
+
+    // 2. المُنشئ الأساسي الذي يستقبل خدمة التوصيل
     public OrderService(DeliveryService deliveryService) {
         this.deliveryService = deliveryService;
     }
