@@ -34,14 +34,12 @@ public class OrdersPageTest {
 
     @BeforeAll
     static void startJavaFX() throws Exception {
+        Platform.setImplicitExit(false);
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // JavaFX is already running.
         }
 
-        Platform.setImplicitExit(false);
-        fx(() -> null);
     }
 
     @BeforeEach
@@ -72,9 +70,7 @@ public class OrdersPageTest {
             OrdersPage.setBackToMealsAction(null);
 
             Field currentPage =
-                    OrdersPage.class.getDeclaredField(
-                            "currentPage"
-                    );
+                    OrdersPage.class.getDeclaredField("currentPage");
 
             currentPage.setAccessible(true);
             currentPage.set(null, null);
@@ -218,10 +214,7 @@ public class OrdersPageTest {
     @Test
     void emptyCartShouldHaveZeroTotal() throws Exception {
         fx(() -> {
-            assertTrue(
-                    countLabels("$0.00") >= 3
-            );
-
+            assertTrue(countLabels("$0.00") >= 3);
             return null;
         });
     }
@@ -289,9 +282,7 @@ public class OrdersPageTest {
 
             assertTrue(hasLabel("1 ITEMS"));
             assertTrue(hasLabel("$30.00"));
-            assertTrue(
-                    countLabels("$0.00") >= 1
-            );
+            assertTrue(countLabels("$0.00") >= 1);
 
             return null;
         });
@@ -307,9 +298,7 @@ public class OrdersPageTest {
             addMeal("Test Large Meal", 45.00);
 
             assertTrue(hasLabel("$45.00"));
-            assertTrue(
-                    countLabels("$0.00") >= 1
-            );
+            assertTrue(countLabels("$0.00") >= 1);
 
             return null;
         });

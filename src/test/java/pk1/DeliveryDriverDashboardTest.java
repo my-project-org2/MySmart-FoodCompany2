@@ -1,4 +1,3 @@
-
 package pk1;
 
 import javafx.application.Platform;
@@ -38,13 +37,13 @@ public class DeliveryDriverDashboardTest {
 
     @BeforeAll
     static void startJavaFX() throws Exception {
+        Platform.setImplicitExit(false);
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
             // JavaFX already started
         }
 
-        Platform.setImplicitExit(false);
         fx(() -> null);
     }
 
@@ -109,7 +108,6 @@ public class DeliveryDriverDashboardTest {
         return result;
     }
 
-
     private static <T extends Node> void collect(
             Node node,
             Class<T> type,
@@ -133,7 +131,6 @@ public class DeliveryDriverDashboardTest {
             }
         }
     }
-
 
     private List<Button> buttons() {
         return findNodes(

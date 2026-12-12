@@ -64,7 +64,7 @@ public class DashBoardTest {
 
     @AfterAll
     static void cleanUpJavaFX() {
-        Platform.exit();
+        // Keep JavaFX toolkit alive for subsequent test classes in the same JVM.
     }
 
     // Run UI operations safely on the JavaFX thread.

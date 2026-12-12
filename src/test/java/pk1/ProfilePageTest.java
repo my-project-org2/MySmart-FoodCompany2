@@ -19,7 +19,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -39,14 +38,13 @@ public class ProfilePageTest {
 
     @BeforeAll
     static void initializeJavaFX() throws Exception {
+        Platform.setImplicitExit(false);
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // JavaFX is already initialized.
         }
 
-        Platform.setImplicitExit(false);
-        fx(() -> null);
+
     }
 
     @BeforeEach

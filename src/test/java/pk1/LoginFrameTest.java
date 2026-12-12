@@ -1,4 +1,3 @@
-
 package pk1;
 
 import javafx.application.Platform;
@@ -6,7 +5,6 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import org.junit.jupiter.api.*;
@@ -28,13 +26,13 @@ class LoginFrameTest {
 
     @BeforeAll
     static void startJavaFX() throws Exception {
+        Platform.setImplicitExit(false);
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
             // JavaFX already started.
         }
 
-        Platform.setImplicitExit(false);
         fx(() -> null);
     }
 
@@ -525,5 +523,4 @@ class LoginFrameTest {
 
             return null;
         });
-    }
-}
+    }}
