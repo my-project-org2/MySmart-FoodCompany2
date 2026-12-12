@@ -1,4 +1,3 @@
-
 package pk1;
 
 import javafx.application.Platform;
@@ -36,6 +35,15 @@ class ManagerDashboardExtraTest {
             assertTrue(latch.await(10, TimeUnit.SECONDS));
         } catch (IllegalStateException alreadyStarted) {
             // JavaFX was started by another test class.
+        }
+    }
+
+    @AfterAll
+    static void tearDownJavaFX() {
+        try {
+            Platform.exit();
+        } catch (IllegalStateException ignored) {
+            // JavaFX toolkit not running or already stopped.
         }
     }
 

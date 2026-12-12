@@ -9,6 +9,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -18,10 +19,10 @@ class ManagerDashboardCoverageExtraTest {
 
     private Map<String, Boolean> savedRestaurants;
     private boolean savedOpen;
-    private java.util.List<ManagerDashboard.MealItem> savedMeals;
-    private java.util.List<ManagerDashboard.ManagedDriver> savedDrivers;
-    private java.util.List<String> savedNotifications;
-    private java.util.List<Order> savedOrders;
+    private List<ManagerDashboard.MealItem> savedMeals;
+    private List<ManagerDashboard.ManagedDriver> savedDrivers;
+    private List<String> savedNotifications;
+    private List<Order> savedOrders;
     private Map<Integer, Integer> savedAssignments;
     private int savedNextId;
 
