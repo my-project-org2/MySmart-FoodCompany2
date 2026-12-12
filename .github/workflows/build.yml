@@ -48,6 +48,7 @@ jobs:
         uses: SonarSource/sonarcloud-github-action@master
         with:
           args: >
+            -Dsonar.organization=my-project-org2
             -Dsonar.projectKey=my-project-org2_MySmart-FoodCompany2
             -Dsonar.exclusions=.github/**
         env:
