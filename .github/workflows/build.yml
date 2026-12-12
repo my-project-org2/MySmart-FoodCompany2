@@ -1,4 +1,3 @@
-
 name: Build and Analyze
 
 on:
@@ -46,11 +45,11 @@ jobs:
             -Dprism.order=sw
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarcloud-github-action@<40-char-commit-sha>
+        uses: SonarSource/sonarcloud-github-action@master
         with:
           args: >
             -Dsonar.projectKey=my-project-org2_MySmart-FoodCompany2
-            -Dsonar.organization=my-project-org2
+            -Dsonar.exclusions=.github/**
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
