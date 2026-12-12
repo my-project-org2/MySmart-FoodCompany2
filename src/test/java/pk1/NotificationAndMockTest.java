@@ -1,4 +1,3 @@
-
 package pk1;
 
 import org.junit.jupiter.api.Test;
@@ -9,7 +8,6 @@ public class NotificationAndMockTest {
 
     @Test
     public void testNotificationServiceCreation() {
-
         NotificationService service = new NotificationService();
 
         assertNotNull(
@@ -20,7 +18,6 @@ public class NotificationAndMockTest {
 
     @Test
     public void testPaymentServiceCreation() {
-
         PaymentService service = new PaymentService();
 
         assertNotNull(
