@@ -3,12 +3,30 @@ package pk1;
 import java.util.List;
 
 public class FastestDriverStrategy implements DriverSelectionStrategy {
+
     @Override
     public Driver selectDriver(List<Driver> availableDrivers, Order order) {
+
         if (availableDrivers == null || availableDrivers.isEmpty()) {
             return null;
         }
-        // افتراض اختيار السائق الأسرع بناءً على نوعه أو جاهزيته
-        return availableDrivers.get(0);
+
+        Driver fastestDriver = null;
+        double minEta = Double.POSITIVE_INFINITY;
+
+        for (Driver driver : availableDrivers) {
+
+            if (driver != null && driver.isAvailable()) {
+
+                double eta = driver.getEtaMinutes();
+
+                if (eta >= 0 && eta < minEta) {
+                    minEta = eta;
+                    fastestDriver = driver;
+                }
+            }
+        }
+
+        return fastestDriver;
     }
 }

@@ -1854,11 +1854,25 @@ public class ManagerDashboard {
         Button recommend = styleButton("Find Best Driver");
         recommend.setOnAction(e -> {
             updateCandidates.run();
-            ManagedDriver best = null;
+            List<Driver> candidates = new ArrayList<>();
+            Map<Driver, ManagedDriver> originals = new LinkedHashMap<>();
             for (ManagedDriver d : driverBox.getItems()) {
-                if (best == null || ("Fastest Driver".equals(strategyBox.getValue())
-                        ? d.etaMinutes < best.etaMinutes : d.distanceKm < best.distanceKm)) best = d;
+                Driver candidate = new Driver(d.id, d.name, d.phone);
+                candidate.setAvailable("AVAILABLE".equals(d.status));
+                candidate.setDistanceKm(d.distanceKm);
+                candidate.setEtaMinutes(d.etaMinutes);
+                candidates.add(candidate);
+                originals.put(candidate, d);
             }
+            DriverSelectionStrategy strategy = "Fastest Driver".equals(strategyBox.getValue())
+                    ? new FastestDriverStrategy() : new NearestDriverStrategy();
+
+            DeliveryService deliveryService =
+                    new DeliveryService(new NotificationService(), strategy);
+
+            Driver selected =
+                    deliveryService.selectDriver(orderBox.getValue(), candidates);
+            ManagedDriver best = originals.get(selected);
             if (best == null) { showAlert("No Available Drivers", "No available drivers match this vehicle filter."); return; }
             driverBox.setValue(best);
 

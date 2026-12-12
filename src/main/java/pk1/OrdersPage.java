@@ -1,4 +1,3 @@
-
 package pk1;
 
 import javafx.geometry.Insets;
@@ -28,8 +27,10 @@ public class OrdersPage {
     private static final String MUTED = "#6e615b";
     private static final String BORDER = "#b5a89e";
 
-    private static final double DELIVERY_FEE = 2.50;
-    private static final double FREE_DELIVERY_THRESHOLD = 30.00;
+    private final OrderService pricingService = new OrderService();
+    private ComboBox<String> pricingBox;
+    private Label adjustmentLabel;
+    private TextField distanceField;
 
     private static final Map<String, CartItem> cart =
             new LinkedHashMap<>();
@@ -390,7 +391,11 @@ public class OrdersPage {
         );
 
         VBox left = createItemsSection();
-        VBox right = createRightSection();
+        VBox rightContent = createRightSection();
+        ScrollPane right = new ScrollPane(rightContent);
+        right.setFitToWidth(true);
+        right.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        right.setStyle("-fx-background: " + LIGHT + "; -fx-background-color: transparent;");
 
         HBox.setHgrow(
                 left,
@@ -879,6 +884,25 @@ public class OrdersPage {
         deliveryLabel = new Label("$0.00");
         totalLabel = new Label("$0.00");
 
+        distanceField = new TextField("1");
+        distanceField.setPromptText("Distance in km");
+        distanceField.setPrefWidth(75);
+        HBox distanceRow = new HBox(5, new Label("Distance (km)"), distanceField);
+        distanceRow.setAlignment(Pos.CENTER_LEFT);
+        distanceField.textProperty().addListener((obs, oldValue, newValue) -> refresh());
+
+        pricingBox = new ComboBox<>();
+        pricingBox.getItems().addAll("Normal", "Peak Hour", "Express", "Promotional");
+        pricingBox.setValue("Normal");
+        pricingBox.setMaxWidth(Double.MAX_VALUE);
+        pricingBox.setStyle("-fx-font-size: 10px;");
+        Label pricingTitle = new Label("Pricing Type");
+        pricingTitle.setFont(Font.font(10));
+        VBox pricingRow = new VBox(2, pricingTitle, pricingBox);
+        adjustmentLabel = new Label("$0.00");
+        HBox adjustmentRow = priceRow("Pricing adjustment", adjustmentLabel);
+        pricingBox.setOnAction(e -> refresh());
+
         HBox itemsRow = priceRow(
                 "Items",
                 subtotalLabel
@@ -966,7 +990,10 @@ public class OrdersPage {
         summary.getChildren().addAll(
                 title,
                 itemsRow,
+                distanceRow,
+                pricingRow,
                 deliveryRow,
+                adjustmentRow,
                 separator,
                 totalRow,
                 createOrderButton
@@ -1041,7 +1068,7 @@ public class OrdersPage {
         );
 
         Label fee = new Label(
-                "●   Delivery Fee: $2.50"
+                "●   Delivery Fee: $2.50 + $1.50/km"
         );
 
         Label time = new Label(
@@ -1211,16 +1238,19 @@ public class OrdersPage {
     // DELIVERY FEE
     // ==============================================
 
-    private double calculateDeliveryFee(
-            double subtotal) {
+    private String formatAdjustment(double adjustment) {
+        if (Math.abs(adjustment) < 0.005) return "$0.00";
+        return String.format(Locale.US, "%s$%.2f",
+                adjustment < 0 ? "-" : "+", Math.abs(adjustment));
+    }
 
-        if (subtotal <= 0
-                || subtotal >= FREE_DELIVERY_THRESHOLD) {
-
-            return 0.0;
+    private double getDeliveryDistance() {
+        try {
+            double distance = Double.parseDouble(distanceField.getText().trim());
+            return Double.isFinite(distance) && distance >= 0 ? distance : Double.NaN;
+        } catch (NumberFormatException ex) {
+            return Double.NaN;
         }
-
-        return DELIVERY_FEE;
     }
 
     // ==============================================
@@ -1290,14 +1320,18 @@ public class OrdersPage {
                 )
         );
 
-        double delivery =
-                calculateDeliveryFee(subtotal);
-
-        double total =
-                subtotal + delivery;
+        double distance = getDeliveryDistance();
+        boolean validDistance = Double.isFinite(distance);
+        pricingService.selectPricingStrategy(pricingBox.getValue());
+        double delivery = validDistance
+                ? pricingService.calculateDeliveryFee(subtotal, distance) : 0.0;
+        double total = validDistance
+                ? pricingService.calculateFinalPrice(subtotal, distance) : 0.0;
+        double adjustment = total - subtotal - delivery;
+        adjustmentLabel.setText(validDistance ? formatAdjustment(adjustment) : "--");
 
         subtotalLabel.setText(
-                String.format(
+                !validDistance ? "--" : String.format(
                         Locale.US,
                         "$%.2f",
                         subtotal
@@ -1305,7 +1339,7 @@ public class OrdersPage {
         );
 
         deliveryLabel.setText(
-                String.format(
+                !validDistance ? "Invalid distance" : String.format(
                         Locale.US,
                         "$%.2f",
                         delivery
@@ -1313,7 +1347,7 @@ public class OrdersPage {
         );
 
         totalLabel.setText(
-                String.format(
+                !validDistance ? "--" : String.format(
                         Locale.US,
                         "$%.2f",
                         total
@@ -1325,6 +1359,7 @@ public class OrdersPage {
 
         createOrderButton.setDisable(
                 cart.isEmpty()
+                        || !validDistance
                         || orderCreated
                         || !restaurantOpen
         );
@@ -1477,11 +1512,15 @@ public class OrdersPage {
             return;
         }
 
-        double delivery =
-                calculateDeliveryFee(subtotal);
-
-        double total =
-                subtotal + delivery;
+        double distance = getDeliveryDistance();
+        if (!Double.isFinite(distance)) {
+            showMessage("Invalid Distance", "Enter a valid delivery distance in km.");
+            return;
+        }
+        if (subtotal < 20.0) {
+            showMessage("Minimum Order", "The minimum order value is $20.00.");
+            return;
+        }
 
         int createdOrderNumber =
                 orderNumber;
@@ -1540,6 +1579,10 @@ public class OrdersPage {
                 );
             }
 
+            orderService.selectPricingStrategy(pricingBox.getValue());
+            double total = orderService.calculateFinalPrice(order, distance);
+            double delivery = order.getDeliveryFee();
+
             // Preserve the existing driver integration.
             List<Driver> drivers =
                     new ArrayList<>();
@@ -1575,7 +1618,9 @@ public class OrdersPage {
                     createdOrderNumber,
                     itemCount,
                     delivery,
-                    total
+                    total,
+                    order.getPricingType(),
+                    order.getPricingAdjustment()
             );
 
         } catch (Exception ex) {
@@ -1602,7 +1647,9 @@ public class OrdersPage {
             int orderId,
             int itemCount,
             double delivery,
-            double total) {
+            double total,
+            String pricingType,
+            double adjustment) {
 
         Dialog<Void> dialog =
                 new Dialog<>();
@@ -1715,6 +1762,9 @@ public class OrdersPage {
                 )
         );
 
+        Label pricingDetails = new Label("Pricing Type: " + pricingType);
+        Label adjustmentDetails = new Label("Pricing Adjustment: " + formatAdjustment(adjustment));
+
         Separator separator =
                 new Separator();
 
@@ -1729,6 +1779,8 @@ public class OrdersPage {
         for (Label label : new Label[]{
                 items,
                 deliveryFee,
+                pricingDetails,
+                adjustmentDetails,
                 totalLabel
         }) {
 
@@ -1755,6 +1807,8 @@ public class OrdersPage {
         details.getChildren().addAll(
                 items,
                 deliveryFee,
+                pricingDetails,
+                adjustmentDetails,
                 separator,
                 totalLabel
         );
