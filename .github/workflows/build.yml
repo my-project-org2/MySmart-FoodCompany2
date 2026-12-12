@@ -35,7 +35,9 @@ jobs:
             ${{ runner.os }}-maven-
 
       - name: Build with Maven
-        run: mvn -B verify --file pom.xml
+        run: |
+          xvfb-run -a mvn -B verify --file pom.xml \
+            -DargLine="-Djava.awt.headless=true -Dtestfx.robot=glass -Dtestfx.headless=true -Dprism.order=sw -Dprism.text=t2k -Dglass.platform=Monocle -Dmonocle.platform=Headless"
 
       - name: SonarCloud Scan
         uses: SonarSource/sonarcloud-github-action@master
