@@ -46,7 +46,7 @@ jobs:
             -Dprism.order=sw
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarcloud-github-action@master
+        uses: SonarSource/sonarcloud-github-action@<40-char-commit-sha>
         with:
           args: >
             -Dsonar.projectKey=my-project-org2_MySmart-FoodCompany2
