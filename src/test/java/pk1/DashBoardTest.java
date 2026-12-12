@@ -1,4 +1,3 @@
-
 package pk1;
 
 import javafx.application.Platform;
@@ -10,6 +9,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +32,7 @@ public class DashBoardTest {
 
     @BeforeAll
     static void initializeJavaFX() throws Exception {
+        Platform.setImplicitExit(false);
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException alreadyStarted) {
@@ -59,6 +60,11 @@ public class DashBoardTest {
             }
             return null;
         });
+    }
+
+    @AfterAll
+    static void cleanUpJavaFX() {
+        Platform.exit();
     }
 
     // Run UI operations safely on the JavaFX thread.

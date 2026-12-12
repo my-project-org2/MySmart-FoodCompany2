@@ -634,8 +634,6 @@ public class ManagerDashboard {
     // HOME DASHBOARD
     // --------------------------------------------------
 
-
-
     private VBox analyticsHome;
 
     private VBox createMainContent() {
@@ -663,7 +661,6 @@ public class ManagerDashboard {
 
         return content;
     }
-
 
     private void refreshHomeAnalytics() {
 
@@ -882,7 +879,7 @@ public class ManagerDashboard {
         );
     }
 
-// ================= PANEL DESIGN =================
+    // ================= PANEL DESIGN =================
 
     private VBox homePanel(
             String title,
@@ -919,7 +916,7 @@ public class ManagerDashboard {
         return panel;
     }
 
-// ================= PROGRESS BAR =================
+    // ================= PROGRESS BAR =================
 
     private VBox homeProgress(
             String name,
@@ -957,7 +954,7 @@ public class ManagerDashboard {
         return box;
     }
 
-// ================= INFORMATION ROW =================
+    // ================= INFORMATION ROW =================
 
     private HBox homeInfo(
             String label,
@@ -990,7 +987,6 @@ public class ManagerDashboard {
 
         return row;
     }
-
 
     private StackPane createWelcomeBanner() {
 
