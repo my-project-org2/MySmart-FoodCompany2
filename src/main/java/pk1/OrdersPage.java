@@ -11,6 +11,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 
 import java.net.URL;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +32,10 @@ public class OrdersPage {
 
     private final OrderService pricingService = new OrderService();
     private ComboBox<String> pricingBox;
+    private ComboBox<String> orderTypeBox;
+    private DatePicker scheduledDate;
+    private TextField scheduledTime;
+    private VBox scheduleRow;
     private Label adjustmentLabel;
     private TextField distanceField;
 
@@ -899,6 +906,28 @@ public class OrdersPage {
         Label pricingTitle = new Label("Pricing Type");
         pricingTitle.setFont(Font.font(10));
         VBox pricingRow = new VBox(2, pricingTitle, pricingBox);
+        orderTypeBox = new ComboBox<>();
+        orderTypeBox.getItems().addAll("Standard", "Express", "Scheduled");
+        orderTypeBox.setValue("Standard");
+        orderTypeBox.setMaxWidth(Double.MAX_VALUE);
+        VBox orderTypeRow = new VBox(2, new Label("Order Type"), orderTypeBox);
+        scheduledDate = new DatePicker(LocalDate.now().plusDays(1));
+        scheduledDate.setEditable(false);
+        scheduledDate.setMaxWidth(Double.MAX_VALUE);
+        scheduledTime = new TextField("12:00");
+        scheduledTime.setPromptText("HH:mm (24-hour)");
+        scheduleRow = new VBox(4, new Label("Delivery Date"), scheduledDate,
+                new Label("Delivery Time (HH:mm)"), scheduledTime);
+        scheduleRow.setVisible(false);
+        scheduleRow.setManaged(false);
+        orderTypeBox.setOnAction(e -> {
+            boolean scheduled = "Scheduled".equals(orderTypeBox.getValue());
+            scheduleRow.setVisible(scheduled);
+            scheduleRow.setManaged(scheduled);
+            refresh();
+        });
+        scheduledDate.valueProperty().addListener((obs, oldValue, newValue) -> refresh());
+        scheduledTime.textProperty().addListener((obs, oldValue, newValue) -> refresh());
         adjustmentLabel = new Label("$0.00");
         HBox adjustmentRow = priceRow("Pricing adjustment", adjustmentLabel);
         pricingBox.setOnAction(e -> refresh());
@@ -991,6 +1020,8 @@ public class OrdersPage {
                 title,
                 itemsRow,
                 distanceRow,
+                orderTypeRow,
+                scheduleRow,
                 pricingRow,
                 deliveryRow,
                 adjustmentRow,
@@ -1244,6 +1275,22 @@ public class OrdersPage {
                 adjustment < 0 ? "-" : "+", Math.abs(adjustment));
     }
 
+    private LocalDateTime getScheduledDateTime() {
+        if (!"Scheduled".equals(orderTypeBox.getValue())) return null;
+        try {
+            return LocalDateTime.of(scheduledDate.getValue(),
+                    LocalTime.parse(scheduledTime.getText().trim()));
+        } catch (RuntimeException ex) {
+            return null;
+        }
+    }
+
+    private boolean isScheduleValid() {
+        if (!"Scheduled".equals(orderTypeBox.getValue())) return true;
+        LocalDateTime time = getScheduledDateTime();
+        return time != null && time.isAfter(LocalDateTime.now());
+    }
+
     private double getDeliveryDistance() {
         try {
             double distance = Double.parseDouble(distanceField.getText().trim());
@@ -1327,6 +1374,10 @@ public class OrdersPage {
                 ? pricingService.calculateDeliveryFee(subtotal, distance) : 0.0;
         double total = validDistance
                 ? pricingService.calculateFinalPrice(subtotal, distance) : 0.0;
+        if (validDistance && !cart.isEmpty() && "Express".equals(orderTypeBox.getValue())) {
+            if ("Express".equals(pricingBox.getValue())) total = subtotal + delivery;
+            total += 10.0;
+        }
         double adjustment = total - subtotal - delivery;
         adjustmentLabel.setText(validDistance ? formatAdjustment(adjustment) : "--");
 
@@ -1360,6 +1411,7 @@ public class OrdersPage {
         createOrderButton.setDisable(
                 cart.isEmpty()
                         || !validDistance
+                        || !isScheduleValid()
                         || orderCreated
                         || !restaurantOpen
         );
@@ -1522,6 +1574,13 @@ public class OrdersPage {
             return;
         }
 
+        if (!isScheduleValid()) {
+            showMessage("Invalid Schedule", "Choose a future delivery date and time.");
+            return;
+        }
+        String selectedOrderType = orderTypeBox.getValue();
+        LocalDateTime selectedSchedule = getScheduledDateTime();
+
         int createdOrderNumber =
                 orderNumber;
 
@@ -1558,7 +1617,9 @@ public class OrdersPage {
                             createdOrderNumber,
                             customer,
                             restaurant,
-                            "Nablus - Main Street"
+                            "Nablus - Main Street",
+                            selectedOrderType,
+                            selectedSchedule
                     );
 
             int itemId = 1;
@@ -1597,7 +1658,8 @@ public class OrdersPage {
 
             orderService.confirmOrder(
                     order,
-                    drivers
+                    "Scheduled".equals(selectedOrderType)
+                            ? java.util.Collections.emptyList() : drivers
             );
 
             orderCreated = true;
@@ -1620,7 +1682,9 @@ public class OrdersPage {
                     delivery,
                     total,
                     order.getPricingType(),
-                    order.getPricingAdjustment()
+                    order.getPricingAdjustment(),
+                    selectedOrderType,
+                    selectedSchedule
             );
 
         } catch (Exception ex) {
@@ -1649,7 +1713,9 @@ public class OrdersPage {
             double delivery,
             double total,
             String pricingType,
-            double adjustment) {
+            double adjustment,
+            String selectedOrderType,
+            LocalDateTime selectedSchedule) {
 
         Dialog<Void> dialog =
                 new Dialog<>();
@@ -1710,7 +1776,9 @@ public class OrdersPage {
         );
 
         Label subtitle = new Label(
-                "Your delicious food is on its way."
+                "Scheduled".equals(selectedOrderType)
+                        ? "Your delivery has been scheduled."
+                        : "Your order has been placed."
         );
 
         subtitle.setFont(
@@ -1762,6 +1830,11 @@ public class OrdersPage {
                 )
         );
 
+        Label orderTypeDetails = new Label("Order Type: " + selectedOrderType);
+        Label scheduleDetails = new Label(selectedSchedule == null ? "" :
+                "Delivery: " + selectedSchedule.toString().replace('T', ' '));
+        scheduleDetails.setVisible(selectedSchedule != null);
+        scheduleDetails.setManaged(selectedSchedule != null);
         Label pricingDetails = new Label("Pricing Type: " + pricingType);
         Label adjustmentDetails = new Label("Pricing Adjustment: " + formatAdjustment(adjustment));
 
@@ -1779,6 +1852,8 @@ public class OrdersPage {
         for (Label label : new Label[]{
                 items,
                 deliveryFee,
+                orderTypeDetails,
+                scheduleDetails,
                 pricingDetails,
                 adjustmentDetails,
                 totalLabel
@@ -1807,6 +1882,8 @@ public class OrdersPage {
         details.getChildren().addAll(
                 items,
                 deliveryFee,
+                orderTypeDetails,
+                scheduleDetails,
                 pricingDetails,
                 adjustmentDetails,
                 separator,

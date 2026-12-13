@@ -163,7 +163,8 @@ public class ManagerDashboard {
     }
 
     private static final ObservableList<ManagedDriver> managedDrivers = FXCollections.observableArrayList();
-    private static final Map<Integer, Integer> assignedDrivers = new LinkedHashMap<>();
+    private static final javafx.collections.ObservableMap<Integer, Integer> assignedDrivers =
+            FXCollections.observableMap(new LinkedHashMap<>());
     private static final ObservableList<String> driverNotifications = FXCollections.observableArrayList();
     private static int nextDriverId = 1;
 
@@ -171,6 +172,7 @@ public class ManagerDashboard {
         private final int id;
         private String name, phone, vehicle, status;
         private double distanceKm, etaMinutes;
+        private double batteryPercentage = 0.0;
         public ManagedDriver(int id, String name, String phone, String vehicle,
                              String status, double distanceKm, double etaMinutes) {
             this.id = id; this.name = name; this.phone = phone;
@@ -200,6 +202,46 @@ public class ManagerDashboard {
 
     private static void logDriverNotification(String message) {
         driverNotifications.add(0, java.time.LocalTime.now().withNano(0) + "  " + message);
+    }
+
+    // Observe assignment changes directly, without polling.
+    static {
+        assignedDrivers.addListener(
+                (javafx.collections.MapChangeListener<Integer, Integer>) change -> {
+                    if (change.wasRemoved()) {
+                        int releasedId = change.getValueRemoved();
+                        if (!assignedDrivers.containsValue(releasedId)) {
+                            for (ManagedDriver driver : managedDrivers) {
+                                if (driver.id == releasedId) {
+                                    driver.status = "AVAILABLE";
+                                    logDriverNotification("Driver " + driver.name + " is available again.");
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (change.wasAdded()) {
+                        for (ManagedDriver driver : managedDrivers) {
+                            if (driver.id == change.getValueAdded()) {
+                                logDriverNotification("Driver " + driver.name
+                                        + " assigned to order #" + change.getKey() + ".");
+                                break;
+                            }
+                        }
+                    }
+                });
+    }
+
+    // Shared observer for order status notifications in the in-app log.
+    private static final OrderObserver orderLogObserver = order -> {
+        logDriverNotification("Order #" + order.getOrderId()
+                + " status changed to " + order.getStatus() + ".");
+    };
+
+    public static void registerOrderObserver(Order order) {
+        if (order != null) {
+            order.addObserver(orderLogObserver);
+        }
     }
 
     private TableView<Order> ordersTable;
@@ -683,7 +725,7 @@ public class ManagerDashboard {
             if (order.getStatus() == Order.OrderStatus.DELIVERED) {
 
                 delivered++;
-                deliveredValue += order.calculateTotal();
+                deliveredValue += order.calculateFinalTotal();
 
             } else if (order.getStatus()
                     == Order.OrderStatus.CANCELLED) {
@@ -1496,7 +1538,7 @@ public class ManagerDashboard {
 
             Order order = cellData.getValue();
 
-            double total = order.calculateTotal();
+            double total = order.calculateFinalTotal();
 
             return new javafx.beans.property.SimpleStringProperty(
                     String.format(
@@ -1507,8 +1549,27 @@ public class ManagerDashboard {
             );
         });
 
+        TableColumn<Order, String> typeCol = new TableColumn<>("Order Type");
+        typeCol.setCellValueFactory(data -> new SimpleStringProperty(
+                data.getValue().getOrderType()));
+
+        TableColumn<Order, String> scheduleCol = new TableColumn<>("Delivery Date & Time");
+        scheduleCol.setCellValueFactory(data -> {
+            Order order = data.getValue();
+            String delivery = "ASAP";
+            if (order instanceof ScheduledOrder) {
+                java.time.LocalDateTime scheduled = ((ScheduledOrder) order).getScheduledTime();
+                delivery = scheduled == null ? "Not set" : scheduled.format(
+                        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+            }
+            return new SimpleStringProperty(delivery);
+        });
+        scheduleCol.setMinWidth(165);
+
         ordersTable.getColumns().addAll(
                 idCol,
+                typeCol,
+                scheduleCol,
                 statusCol,
                 totalCol
         );
@@ -1554,10 +1615,10 @@ public class ManagerDashboard {
 
             if (selected != null) {
 
+                registerOrderObserver(selected);
                 selected.setStatus(
                         Order.OrderStatus.PREPARING
                 );
-                logDriverNotification("Order #" + selected.getOrderId() + " is preparing.");
 
                 ordersTable.refresh();
                 updateStats();
@@ -1589,10 +1650,10 @@ public class ManagerDashboard {
                     showAlert("Driver Required", "Assign an available driver in Driver Management first.");
                     return;
                 }
+                registerOrderObserver(selected);
                 selected.setStatus(
                         Order.OrderStatus.OUT_FOR_DELIVERY
                 );
-                logDriverNotification("Order #" + selected.getOrderId() + " is out for delivery.");
 
                 ordersTable.refresh();
                 updateStats();
@@ -1620,11 +1681,11 @@ public class ManagerDashboard {
 
             if (selected != null) {
 
+                registerOrderObserver(selected);
                 selected.setStatus(
                         Order.OrderStatus.DELIVERED
                 );
                 releaseAssignedDriver(selected.getOrderId());
-                logDriverNotification("Order #" + selected.getOrderId() + " delivered.");
 
                 ordersTable.refresh();
                 updateStats();
@@ -1663,17 +1724,31 @@ public class ManagerDashboard {
     // DRIVER MANAGEMENT
     // --------------------------------------------------
 
-    private static void releaseAssignedDriver(int orderId) {
-        Integer id = assignedDrivers.remove(orderId);
-        if (id != null) {
-            for (ManagedDriver d : managedDrivers) {
-                if (d.id == id) {
-                    d.status = "AVAILABLE";
-                    logDriverNotification("Driver " + d.name + " is available again.");
-                    break;
-                }
-            }
+    private static Driver toDomainDriver(ManagedDriver d) {
+        Driver driver;
+        switch (d.vehicle) {
+            case "Bicycle": driver = new BicycleDriver(d.id, d.name, d.phone); break;
+            case "Motorcycle": driver = new MotorcycleDriver(d.id, d.name, d.phone); break;
+            case "Car": driver = new CarDriver(d.id, d.name, d.phone); break;
+            case "Electric Car": driver = new ElectricVehicleDriver(d.id, d.name, d.phone, d.batteryPercentage); break;
+            default: throw new IllegalArgumentException("Unknown vehicle type.");
         }
+        driver.setAvailable("AVAILABLE".equals(d.status));
+        driver.setDistanceKm(d.distanceKm);
+        driver.setEtaMinutes(d.etaMinutes);
+        return driver;
+    }
+
+    private static double readBattery(String vehicle, String value) {
+        if (!"Electric Car".equals(vehicle)) return 0.0;
+        double battery = Double.parseDouble(value.trim());
+        if (!Double.isFinite(battery) || battery < 0 || battery > 100)
+            throw new IllegalArgumentException("Battery must be between 0 and 100.");
+        return battery;
+    }
+
+    private static void releaseAssignedDriver(int orderId) {
+        assignedDrivers.remove(orderId);
     }
 
     private VBox createDriversManagementSection() {
@@ -1704,7 +1779,8 @@ public class ManagerDashboard {
         TableColumn<ManagedDriver, String> status = driverColumn("Status", d -> d.status);
         TableColumn<ManagedDriver, String> distance = driverColumn("Distance (km)", d -> String.format(Locale.US, "%.1f", d.distanceKm));
         TableColumn<ManagedDriver, String> eta = driverColumn("ETA (min)", d -> String.format(Locale.US, "%.1f", d.etaMinutes));
-        table.getColumns().addAll(id, name, phone, vehicle, status, distance, eta);
+        TableColumn<ManagedDriver, String> batteryCol = driverColumn("Battery %", d -> "Electric Car".equals(d.vehicle) ? String.format(Locale.US, "%.0f", d.batteryPercentage) : "—");
+        table.getColumns().addAll(id, name, phone, vehicle, status, distance, eta, batteryCol);
 
         Runnable refresh = () -> {
             table.refresh();
@@ -1723,6 +1799,11 @@ public class ManagerDashboard {
         ComboBox<String> vehicleBox = new ComboBox<>();
         vehicleBox.getItems().addAll("Bicycle", "Motorcycle", "Car", "Electric Car");
         vehicleBox.setPromptText("Vehicle type");
+        TextField batteryField = new TextField();
+        batteryField.setPromptText("Battery % (Electric Car)");
+        batteryField.setDisable(true);
+        vehicleBox.valueProperty().addListener((obs, old, value) ->
+                batteryField.setDisable(!"Electric Car".equals(value)));
         ComboBox<String> statusBox = new ComboBox<>();
         statusBox.getItems().addAll("AVAILABLE", "BUSY", "OFFLINE");
         statusBox.setValue("AVAILABLE");
@@ -1731,13 +1812,13 @@ public class ManagerDashboard {
             c.setMaxWidth(Double.MAX_VALUE);
         }
         HBox row1 = new HBox(8, nameField, phoneField, vehicleBox);
-        HBox row2 = new HBox(8, distanceField, etaField, statusBox);
+        HBox row2 = new HBox(8, distanceField, etaField, statusBox, batteryField);
         for (javafx.scene.Node n : row1.getChildren()) HBox.setHgrow(n, Priority.ALWAYS);
         for (javafx.scene.Node n : row2.getChildren()) HBox.setHgrow(n, Priority.ALWAYS);
 
         Runnable clear = () -> {
             table.getSelectionModel().clearSelection();
-            nameField.clear(); phoneField.clear(); distanceField.clear(); etaField.clear();
+            nameField.clear(); phoneField.clear(); distanceField.clear(); etaField.clear(); batteryField.clear();
             vehicleBox.getSelectionModel().clearSelection(); statusBox.setValue("AVAILABLE");
         };
         table.getSelectionModel().selectedItemProperty().addListener((obs, old, d) -> {
@@ -1745,6 +1826,7 @@ public class ManagerDashboard {
                 nameField.setText(d.name); phoneField.setText(d.phone);
                 distanceField.setText("" + d.distanceKm); etaField.setText("" + d.etaMinutes);
                 vehicleBox.setValue(d.vehicle); statusBox.setValue(d.status);
+                batteryField.setText(String.valueOf(d.batteryPercentage));
             }
         });
 
@@ -1759,7 +1841,10 @@ public class ManagerDashboard {
                 double km = Double.parseDouble(distanceField.getText().trim());
                 double minutes = Double.parseDouble(etaField.getText().trim());
                 if (!Double.isFinite(km) || !Double.isFinite(minutes) || km < 0 || minutes < 0) throw new IllegalArgumentException("Distance and ETA must be non-negative.");
-                managedDrivers.add(new ManagedDriver(nextDriverId++, n, p, vehicleBox.getValue(), statusBox.getValue(), km, minutes));
+                double battery = readBattery(vehicleBox.getValue(), batteryField.getText());
+                ManagedDriver added = new ManagedDriver(nextDriverId++, n, p, vehicleBox.getValue(), statusBox.getValue(), km, minutes);
+                added.batteryPercentage = battery;
+                managedDrivers.add(added);
                 clear.run(); refresh.run();
                 showAlert("Success", "Driver added successfully.");
             } catch (NumberFormatException ex) { showAlert("Invalid Numbers", "Enter valid numeric distance and ETA."); }
@@ -1777,6 +1862,11 @@ public class ManagerDashboard {
                 if (assignedDrivers.containsValue(d.id) && !"BUSY".equals(statusBox.getValue())) {
                     showAlert("Assigned Driver", "This driver has an active assignment. Reassign the order first."); return;
                 }
+                double battery = readBattery(vehicleBox.getValue(), batteryField.getText());
+                if (assignedDrivers.containsValue(d.id) && (!d.vehicle.equals(vehicleBox.getValue()) || d.batteryPercentage != battery)) {
+                    showAlert("Assigned Driver", "Release the assignment before changing vehicle or battery."); return;
+                }
+                d.batteryPercentage = battery;
                 d.name = n; d.phone = p; d.vehicle = vehicleBox.getValue();
                 d.distanceKm = km; d.etaMinutes = minutes; d.status = statusBox.getValue();
                 logDriverNotification("Driver " + d.name + " status is " + d.status + ".");
@@ -1789,6 +1879,8 @@ public class ManagerDashboard {
             if (d == null) { showAlert("Select Driver", "Select a driver to delete."); return; }
             if (assignedDrivers.containsValue(d.id)) { showAlert("Assigned Driver", "Reassign the driver's order before deleting."); return; }
             Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Delete " + d.name + "?", ButtonType.YES, ButtonType.NO);
+            confirm.setTitle("Delete Driver");
+            StyledAlert.style(confirm);
             if (confirm.showAndWait().orElse(ButtonType.NO) == ButtonType.YES) {
                 managedDrivers.remove(d); clear.run(); refresh.run();
             }
@@ -1853,14 +1945,13 @@ public class ManagerDashboard {
         updateCandidates.run();
         Button recommend = styleButton("Find Best Driver");
         recommend.setOnAction(e -> {
+            if (orderBox.getValue() == null) { showAlert("Selection Required", "Select an order first."); return; }
+            if ("Manual Selection".equals(strategyBox.getValue())) { showAlert("Manual Selection", "Choose a driver from the list."); return; }
             updateCandidates.run();
             List<Driver> candidates = new ArrayList<>();
             Map<Driver, ManagedDriver> originals = new LinkedHashMap<>();
             for (ManagedDriver d : driverBox.getItems()) {
-                Driver candidate = new Driver(d.id, d.name, d.phone);
-                candidate.setAvailable("AVAILABLE".equals(d.status));
-                candidate.setDistanceKm(d.distanceKm);
-                candidate.setEtaMinutes(d.etaMinutes);
+                Driver candidate = toDomainDriver(d);
                 candidates.add(candidate);
                 originals.put(candidate, d);
             }
@@ -1873,7 +1964,7 @@ public class ManagerDashboard {
             Driver selected =
                     deliveryService.selectDriver(orderBox.getValue(), candidates);
             ManagedDriver best = originals.get(selected);
-            if (best == null) { showAlert("No Available Drivers", "No available drivers match this vehicle filter."); return; }
+            if (best == null) { showAlert("No Available Drivers", "No eligible drivers match the order and vehicle filter."); return; }
             driverBox.setValue(best);
 
             showAlert(
@@ -1891,10 +1982,17 @@ public class ManagerDashboard {
             if (o == null || d == null) { showAlert("Selection Required", "Select an active order and an available driver."); return; }
             if (o.getStatus() == Order.OrderStatus.DELIVERED || o.getStatus() == Order.OrderStatus.CANCELLED) { showAlert("Invalid Order", "Order is no longer active."); return; }
             if (!"AVAILABLE".equals(d.status)) { showAlert("Driver Busy", "Select an available driver."); return; }
+            DeliveryService service = new DeliveryService(new NotificationService());
+            Driver candidate = toDomainDriver(d);
+            if (!service.canAssignDriver(o, candidate)) {
+                showAlert("Ineligible Driver", "This vehicle cannot deliver the selected order. Check distance and battery."); return;
+            }
+            if (!service.assignDriverToOrder(o, java.util.Collections.singletonList(candidate))) {
+                showAlert("Assignment Failed", "The driver could not be assigned."); return;
+            }
             releaseAssignedDriver(o.getOrderId());
-            assignedDrivers.put(o.getOrderId(), d.id);
             d.status = "BUSY";
-            logDriverNotification("Driver " + d.name + " assigned to order #" + o.getOrderId() + ".");
+            assignedDrivers.put(o.getOrderId(), d.id);
             updateCandidates.run(); refresh.run();
             showAlert("Assigned", d.name + " assigned to order #" + o.getOrderId() + " and marked BUSY.");
         });
@@ -2458,6 +2556,7 @@ public class ManagerDashboard {
                     "This dish will be removed from the menu."
             );
 
+            StyledAlert.style(confirmation);
             java.util.Optional<ButtonType> result =
                     confirmation.showAndWait();
 
@@ -2515,7 +2614,7 @@ public class ManagerDashboard {
 
         for (Order order : OrderService.allOrders) {
 
-            totalRevenue += order.calculateTotal();
+            totalRevenue += order.calculateFinalTotal();
 
             if (order.getStatus() !=
                     Order.OrderStatus.DELIVERED &&
@@ -2578,19 +2677,8 @@ public class ManagerDashboard {
         return btn;
     }
 
-    private void showAlert(
-            String title,
-            String message) {
-
-        Alert alert = new Alert(
-                Alert.AlertType.INFORMATION
-        );
-
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-
-        alert.showAndWait();
+    private void showAlert(String title, String message) {
+        StyledAlert.show(title, message);
     }
 
 
@@ -2666,18 +2754,11 @@ public class ManagerDashboard {
                     return false;
                 }
 
+                registerOrderObserver(order);
                 order.setStatus(Order.OrderStatus.DELIVERED);
 
-                assignedDrivers.remove(orderId);
+                releaseAssignedDriver(orderId);
 
-                if (!assignedDrivers.containsValue(driver.getId())) {
-                    driver.status = "AVAILABLE";
-                }
-
-                logDriverNotification(
-                        "Order #" + orderId
-                                + " delivered by " + driver.getName()
-                );
 
                 return true;
             }

@@ -1,6 +1,8 @@
 package pk1;
 
 import javafx.animation.KeyFrame;
+import javafx.collections.ListChangeListener;
+import javafx.application.Platform;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -18,6 +20,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 
 public class DeliveryDriverDashboard {
 
@@ -58,6 +62,80 @@ public class DeliveryDriverDashboard {
     private final List<String> personalNotifications = new ArrayList<>();
     private final List<Button> navButtons = new ArrayList<>();
     private final List<Button> vehicleButtonsList = new ArrayList<>();
+
+    // ================= ORDER OBSERVER =================
+    private final Set<Order> observedOrders =
+            Collections.newSetFromMap(new IdentityHashMap<>());
+    private final OrderObserver driverOrderObserver = this::onOrderChanged;
+    private final ListChangeListener<Order> orderListListener = change -> {
+        syncOrderObservers();
+        checkForNewAssignments();
+    };
+    private boolean observingOrders;
+
+    private void startOrderObservers() {
+        if (observingOrders) return;
+        observingOrders = true;
+        OrderService.allOrders.addListener(orderListListener);
+        syncOrderObservers();
+        checkForNewAssignments();
+    }
+
+    private void syncOrderObservers() {
+        for (Order order : new ArrayList<>(observedOrders)) {
+            if (!OrderService.allOrders.contains(order)) {
+                order.removeObserver(driverOrderObserver);
+                observedOrders.remove(order);
+            }
+        }
+        for (Order order : OrderService.allOrders) {
+            if (order != null && observedOrders.add(order)) {
+                order.addObserver(driverOrderObserver);
+            }
+        }
+    }
+
+    private void stopOrderObservers() {
+        if (!observingOrders) return;
+        observingOrders = false;
+        OrderService.allOrders.removeListener(orderListListener);
+        for (Order order : observedOrders) {
+            order.removeObserver(driverOrderObserver);
+        }
+        observedOrders.clear();
+    }
+
+    private void onOrderChanged(Order order) {
+        if (!observingOrders || order == null) return;
+        if (!Platform.isFxApplicationThread()) {
+            Platform.runLater(() -> onOrderChanged(order));
+            return;
+        }
+        if (currentDriver == null) return;
+        Integer assignedId = ManagerDashboard.getAssignedDriverId(order.getOrderId());
+        if (assignedId == null || assignedId != currentDriver.getId()) return;
+        if (order.getStatus() == Order.OrderStatus.DELIVERED) {
+            recordCompletedDelivery(order.getOrderId());
+        } else if (order.getStatus() != Order.OrderStatus.CANCELLED) {
+            recordAssignment(order.getOrderId());
+        }
+        // Defer UI refresh until the manager finishes updating the assignment.
+        Platform.runLater(() -> {
+            if (observingOrders) refreshDashboard();
+        });
+    }
+
+    private void recordAssignment(int orderId) {
+        if (notifiedOrderIds.add(orderId)) {
+            personalNotifications.add(0, "New delivery assigned: Order #" + orderId);
+        }
+    }
+
+    private void recordCompletedDelivery(int orderId) {
+        if (completedOrderIds.add(orderId)) {
+            personalNotifications.add(0, "Order #" + orderId + " successfully delivered!");
+        }
+    }
 
     // ================= CONSTRUCTOR =================
     public DeliveryDriverDashboard() {
@@ -127,6 +205,7 @@ public class DeliveryDriverDashboard {
         stage.centerOnScreen();
         stage.show();
 
+        startOrderObservers();
         showDashboardHome();
         startAutomaticRefresh();
     }
@@ -226,6 +305,7 @@ public class DeliveryDriverDashboard {
             if (refreshTimeline != null) {
                 refreshTimeline.stop();
             }
+            stopOrderObservers();
             mainStage.close();
 
             Stage loginStage = new Stage();
@@ -634,8 +714,7 @@ public class DeliveryDriverDashboard {
         delivered.setOnAction(e -> {
             boolean success = ManagerDashboard.completeDriverDelivery(driverName, order.getOrderId());
             if (success) {
-                completedOrderIds.add(order.getOrderId());
-                personalNotifications.add(0, "Order #" + order.getOrderId() + " successfully delivered!");
+                recordCompletedDelivery(order.getOrderId());
                 refreshDashboard();
                 showMessage("Success", "Order #" + order.getOrderId() + " marked as delivered.");
             } else {
@@ -800,6 +879,7 @@ public class DeliveryDriverDashboard {
         refreshTimeline.play();
 
         mainStage.setOnHidden(e -> {
+            stopOrderObservers();
             if (refreshTimeline != null) {
                 refreshTimeline.stop();
             }
@@ -811,6 +891,7 @@ public class DeliveryDriverDashboard {
             if (refreshTimeline != null) {
                 refreshTimeline.stop();
             }
+            stopOrderObservers();
             showNotRegisteredScreen();
             return;
         }
@@ -833,6 +914,7 @@ public class DeliveryDriverDashboard {
 
         updateVehicleButtonStyles();
 
+        // Assignment map is not observable yet; retain synchronization as fallback.
         checkForNewAssignments();
 
         if ("Dashboard".equals(currentPage) || "Deliveries".equals(currentPage)) {
@@ -846,9 +928,7 @@ public class DeliveryDriverDashboard {
 
     private void checkForNewAssignments() {
         for (Order order : getMyOrders()) {
-            if (notifiedOrderIds.add(order.getOrderId())) {
-                personalNotifications.add(0, "New delivery assigned: Order #" + order.getOrderId());
-            }
+            recordAssignment(order.getOrderId());
         }
     }
 

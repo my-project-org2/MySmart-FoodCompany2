@@ -3,16 +3,18 @@ package pk1;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import java.util.List;
+import java.time.LocalDateTime;
 
 /**
- * خدمة إدارة الطلبات الأساسية في نظام SmartFood.
- * مسؤولة عن إنشاء الطلبات وإضافة العناصر
- * وتأكيد الطلبات وإدارتها وحساب الأسعار.
+ * خدمة إدارة الطلبات في نظام Smart Food Delivery.
+ * مسؤولة عن إنشاء الطلبات وإدارتها والتسعير والإشعارات.
  */
 public class OrderService {
 
     private final double minOrderValue = 20.0;
+
     private final DeliveryService deliveryService;
+    private final NotificationService notificationService;
 
     private PricingStrategy pricingStrategy =
             new NormalPricingStrategy();
@@ -20,39 +22,67 @@ public class OrderService {
     private final NormalPricingStrategy normalPricing =
             new NormalPricingStrategy();
 
-    /**
-     * القائمة المشتركة التي تخزن الطلبات في الذاكرة
-     * لتظهر مباشرة في لوحة المدير.
-     */
     public static ObservableList<Order> allOrders =
             FXCollections.observableArrayList();
 
-    /**
-     * منشئ فارغ آمن.
-     */
+    // ================= CONSTRUCTORS =================
+
     public OrderService() {
-        this.deliveryService = null;
+        this(null, new NotificationService());
     }
 
-    /**
-     * المنشئ الأساسي الذي يستقبل خدمة التوصيل.
-     *
-     * @param deliveryService خدمة التوصيل
-     */
     public OrderService(DeliveryService deliveryService) {
+        this(deliveryService, new NotificationService());
+    }
+
+    public OrderService(
+            DeliveryService deliveryService,
+            NotificationService notificationService) {
+
+        if (notificationService == null) {
+            throw new IllegalArgumentException(
+                    "Notification service cannot be null."
+            );
+        }
+
         this.deliveryService = deliveryService;
+        this.notificationService = notificationService;
+    }
+
+    // ================= ORDER CREATION =================
+
+    /**
+     * Creates a standard order by default.
+     * Maintains compatibility with existing code.
+     */
+    public Order placeOrder(
+            int orderId,
+            Customer customer,
+            Restaurant restaurant,
+            String deliveryAddress) {
+
+        return placeOrder(
+                orderId,
+                customer,
+                restaurant,
+                deliveryAddress,
+                "Standard",
+                null
+        );
     }
 
     /**
-     * إنشاء طلب جديد مع التحقق من الشروط.
+     * Creates an order based on its selected type.
      */
-    public Order placeOrder(int orderId,
-                            Customer customer,
-                            Restaurant restaurant,
-                            String deliveryAddress)
-            throws IllegalArgumentException {
+    public Order placeOrder(
+            int orderId,
+            Customer customer,
+            Restaurant restaurant,
+            String deliveryAddress,
+            String orderType,
+            LocalDateTime scheduledTime) {
 
-        if (!restaurant.isOpen()) {
+        if (restaurant == null || !restaurant.isOpen()) {
             throw new IllegalArgumentException(
                     "Cannot place order from a closed restaurant."
             );
@@ -66,33 +96,100 @@ public class OrderService {
             );
         }
 
-        Order newOrder = new Order(
-                orderId,
-                customer,
-                restaurant,
-                deliveryAddress
+        if (orderType == null) {
+            throw new IllegalArgumentException(
+                    "Order type cannot be null."
+            );
+        }
+
+        Order newOrder;
+
+        // ================= POLYMORPHISM =================
+
+        switch (orderType) {
+
+            case "Standard":
+
+                newOrder = new StandardOrder(
+                        orderId,
+                        customer,
+                        restaurant,
+                        deliveryAddress
+                );
+
+                break;
+
+            case "Express":
+
+                newOrder = new ExpressOrder(
+                        orderId,
+                        customer,
+                        restaurant,
+                        deliveryAddress
+                );
+
+                break;
+
+            case "Scheduled":
+
+                newOrder = new ScheduledOrder(
+                        orderId,
+                        customer,
+                        restaurant,
+                        deliveryAddress,
+                        scheduledTime
+                );
+
+                break;
+
+            default:
+
+                throw new IllegalArgumentException(
+                        "Invalid order type."
+                );
+        }
+
+        // Validate the selected order type.
+        newOrder.validateOrderType();
+
+        // ================= OBSERVER PATTERN =================
+
+        newOrder.addObserver(
+                new CustomerNotificationObserver(
+                        notificationService
+                )
         );
+
+        ManagerDashboard.registerOrderObserver(newOrder);
 
         allOrders.add(newOrder);
 
         return newOrder;
     }
 
-    /**
-     * إضافة صنف إلى الطلب مع التحقق من توفره والكمية.
-     */
-    public void addItemToOrder(Order order,
-                               MenuItem item,
-                               int quantity)
-            throws IllegalArgumentException {
+    // ================= ADD ORDER ITEMS =================
+
+    public void addItemToOrder(
+            Order order,
+            MenuItem item,
+            int quantity) {
+
+        if (order == null || item == null) {
+
+            throw new IllegalArgumentException(
+                    "Order and item cannot be null."
+            );
+        }
 
         if (quantity <= 0) {
+
             throw new IllegalArgumentException(
                     "Quantity must be greater than zero."
             );
         }
 
         if (!item.isAvailable()) {
+
             throw new IllegalArgumentException(
                     "Item " + item.getName()
                             + " is currently unavailable."
@@ -102,13 +199,18 @@ public class OrderService {
         order.addItem(new OrderItem(item, quantity));
     }
 
-    /**
-     * تأكيد الطلب والتحقق من الشروط النهائية.
-     */
+    // ================= CONFIRM ORDER =================
+
     public void confirmOrder(
             Order order,
-            List<Driver> availableDrivers)
-            throws IllegalArgumentException {
+            List<Driver> availableDrivers) {
+
+        if (order == null) {
+
+            throw new IllegalArgumentException(
+                    "Order cannot be null."
+            );
+        }
 
         if (order.getItems().isEmpty()) {
 
@@ -125,6 +227,10 @@ public class OrderService {
             );
         }
 
+        // Polymorphic validation.
+        order.validateOrderType();
+
+        // Automatically notifies registered observers.
         order.setStatus(Order.OrderStatus.CONFIRMED);
 
         if (deliveryService != null) {
@@ -136,10 +242,13 @@ public class OrderService {
         }
     }
 
-    /**
-     * إلغاء الطلب إذا كان في حالة الانتظار.
-     */
+    // ================= CANCEL ORDER =================
+
     public boolean cancelOrder(Order order) {
+
+        if (order == null) {
+            return false;
+        }
 
         if (order.getStatus() == Order.OrderStatus.PENDING) {
 
@@ -153,9 +262,6 @@ public class OrderService {
 
     // ================= PRICING STRATEGY =================
 
-    /**
-     * Sets the selected pricing strategy.
-     */
     public void setPricingStrategy(
             PricingStrategy pricingStrategy) {
 
@@ -173,9 +279,6 @@ public class OrderService {
         return pricingStrategy;
     }
 
-    /**
-     * Selects a pricing strategy by its name.
-     */
     public void selectPricingStrategy(String pricingType) {
 
         if (pricingType == null) {
@@ -188,39 +291,45 @@ public class OrderService {
         switch (pricingType) {
 
             case "Normal":
+
                 setPricingStrategy(
                         new NormalPricingStrategy()
                 );
+
                 break;
 
             case "Peak Hour":
+
                 setPricingStrategy(
                         new PeakHourPricingStrategy()
                 );
+
                 break;
 
             case "Express":
+
                 setPricingStrategy(
                         new ExpressPricingStrategy()
                 );
+
                 break;
 
             case "Promotional":
+
                 setPricingStrategy(
                         new PromotionalPricingStrategy()
                 );
+
                 break;
 
             default:
+
                 throw new IllegalArgumentException(
                         "Invalid pricing type."
                 );
         }
     }
 
-    /**
-     * Returns the currently selected pricing type.
-     */
     public String getPricingType() {
 
         if (pricingStrategy instanceof PeakHourPricingStrategy) {
@@ -242,9 +351,8 @@ public class OrderService {
         return pricingStrategy.getClass().getSimpleName();
     }
 
-    /**
-     * Calculates the normal delivery fee.
-     */
+    // ================= DELIVERY COST =================
+
     public double calculateDeliveryFee(
             double subtotal,
             double deliveryDistance) {
@@ -255,10 +363,8 @@ public class OrderService {
         );
     }
 
-    /**
-     * Calculates the final price without creating an order.
-     * Used by the customer interface to preview prices.
-     */
+    // ================= PRICE PREVIEW =================
+
     public double calculateFinalPrice(
             double subtotal,
             double deliveryDistance) {
@@ -284,9 +390,8 @@ public class OrderService {
         );
     }
 
-    /**
-     * Calculates and stores the final order pricing.
-     */
+    // ================= FINAL ORDER PRICE =================
+
     public double calculateFinalPrice(
             Order order,
             double deliveryDistance) {
@@ -311,6 +416,19 @@ public class OrderService {
                 subtotal,
                 deliveryDistance
         );
+
+        // Polymorphic additional delivery fee.
+        double additionalFee =
+                order.getAdditionalDeliveryFee();
+
+        // Avoid charging two express surcharges.
+        if (additionalFee > 0 &&
+                pricingStrategy instanceof ExpressPricingStrategy) {
+
+            finalPrice = normalTotal;
+        }
+
+        finalPrice += additionalFee;
 
         double adjustment = finalPrice - normalTotal;
 

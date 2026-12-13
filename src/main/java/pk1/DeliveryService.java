@@ -1,6 +1,7 @@
 package pk1;
 
 import java.util.List;
+import java.util.ArrayList;
 
 public class DeliveryService {
 
@@ -12,13 +13,16 @@ public class DeliveryService {
     ) {
         this.notificationService = notificationService;
 
-        // Default strategy: first available driver
+        // Default strategy: first eligible driver
         this.strategy = (drivers, order) -> {
+
             for (Driver driver : drivers) {
-                if (driver != null && driver.isAvailable()) {
+
+                if (canAssignDriver(order, driver)) {
                     return driver;
                 }
             }
+
             return null;
         };
     }
@@ -32,10 +36,41 @@ public class DeliveryService {
     }
 
     public void setStrategy(DriverSelectionStrategy strategy) {
+
         if (strategy != null) {
             this.strategy = strategy;
         }
     }
+
+    // ================= DRIVER ELIGIBILITY =================
+
+    public boolean canAssignDriver(Order order, Driver driver) {
+
+        if (order == null || driver == null) {
+            return false;
+        }
+
+        if (!driver.isAvailable()) {
+            return false;
+        }
+
+        if (order.getStatus() == Order.OrderStatus.DELIVERED
+                || order.getStatus() == Order.OrderStatus.CANCELLED) {
+
+            return false;
+        }
+
+        double distance = order.getDeliveryDistance();
+
+        if (!Double.isFinite(distance) || distance < 0) {
+            return false;
+        }
+
+        // Polymorphism: each vehicle has its own rules.
+        return driver.canDeliver(order);
+    }
+
+    // ================= DRIVER ASSIGNMENT =================
 
     // US3.1 & US3.2
     public boolean assignDriverToOrder(
@@ -45,16 +80,22 @@ public class DeliveryService {
 
         if (order == null || availableDrivers == null
                 || availableDrivers.isEmpty()) {
+
             return false;
         }
 
         Driver selectedDriver =
-                strategy.selectDriver(availableDrivers, order);
+                selectDriver(order, availableDrivers);
 
-        if (selectedDriver != null
-                && selectedDriver.isAvailable()) {
+        if (!canAssignDriver(order, selectedDriver)) {
+            return false;
+        }
 
-            selectedDriver.setAvailable(false);
+        selectedDriver.setAvailable(false);
+
+        // Driver assignment notification
+        if (order.getCustomer() != null
+                && notificationService != null) {
 
             notificationService.sendOrderEmail(
                     order.getCustomer().getEmail(),
@@ -63,46 +104,81 @@ public class DeliveryService {
                             + selectedDriver.getName()
                             + " has been assigned to your order."
             );
-
-            return true;
         }
 
-        return false;
+        return true;
     }
+
+    // ================= OBSERVER PATTERN =================
+
+    /**
+     * Updates the delivery status.
+     * Registered observers are notified automatically
+     * through Order.setStatus().
+     */
 
     // US3.4
     public void updateDeliveryStatus(
             Order order,
             Order.OrderStatus status
     ) {
-        order.setStatus(status);
 
-        if (status == Order.OrderStatus.OUT_FOR_DELIVERY) {
+        if (order == null) {
 
-            notificationService.sendOrderEmail(
-                    order.getCustomer().getEmail(),
-                    "Midnight Roast - Out for Delivery",
-                    "Your order is out for delivery!"
-            );
-
-        } else if (status == Order.OrderStatus.DELIVERED) {
-
-            notificationService.sendOrderEmail(
-                    order.getCustomer().getEmail(),
-                    "Midnight Roast - Order Delivered",
-                    "Your order has been delivered. Enjoy your meal!"
+            throw new IllegalArgumentException(
+                    "Order cannot be null."
             );
         }
+
+        if (status == null) {
+
+            throw new IllegalArgumentException(
+                    "Order status cannot be null."
+            );
+        }
+
+        // Automatically triggers the Observer Pattern.
+        order.setStatus(status);
     }
+
+    // ================= DRIVER SELECTION STRATEGY =================
+
     public Driver selectDriver(
             Order order,
             List<Driver> availableDrivers
     ) {
-        if (availableDrivers == null
+
+        if (order == null
+                || availableDrivers == null
                 || availableDrivers.isEmpty()) {
+
             return null;
         }
 
-        return strategy.selectDriver(availableDrivers, order);
+        List<Driver> eligibleDrivers = new ArrayList<>();
+
+        for (Driver driver : availableDrivers) {
+
+            if (canAssignDriver(order, driver)) {
+                eligibleDrivers.add(driver);
+            }
+        }
+
+        if (eligibleDrivers.isEmpty()) {
+            return null;
+        }
+
+        Driver selectedDriver = strategy.selectDriver(
+                eligibleDrivers,
+                order
+        );
+
+        if (!eligibleDrivers.contains(selectedDriver)
+                || !canAssignDriver(order, selectedDriver)) {
+
+            return null;
+        }
+
+        return selectedDriver;
     }
 }

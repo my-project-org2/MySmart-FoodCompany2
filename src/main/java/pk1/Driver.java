@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Driver {
+
     private int id;
     private String name;
     private String phone;
@@ -12,7 +13,6 @@ public class Driver {
     private double distanceKm = Double.POSITIVE_INFINITY;
     private double etaMinutes = Double.POSITIVE_INFINITY;
 
-    // Rating variables
     private List<Double> ratings = new ArrayList<>();
     private double rating = 4.8;
 
@@ -24,7 +24,9 @@ public class Driver {
     }
 
     public void addRating(double newRating) {
+
         if (newRating >= 1.0 && newRating <= 5.0) {
+
             ratings.add(newRating);
             double sum = 0;
 
@@ -62,7 +64,6 @@ public class Driver {
         this.available = available;
     }
 
-    // Nearest Driver Strategy
     public double getDistanceKm() {
         return distanceKm;
     }
@@ -71,12 +72,38 @@ public class Driver {
         this.distanceKm = distanceKm;
     }
 
-    // Fastest Driver Strategy
     public double getEtaMinutes() {
         return etaMinutes;
     }
 
     public void setEtaMinutes(double etaMinutes) {
         this.etaMinutes = etaMinutes;
+    }
+
+    // ================= DRIVER POLYMORPHISM =================
+
+    public boolean canDeliver(double distance) {
+
+        return isAvailable()
+                && Double.isFinite(distance)
+                && distance >= 0;
+    }
+
+    public String getVehicleType() {
+        return "General Driver";
+    }
+
+    public int getMaxOrderCapacity() {
+        return Integer.MAX_VALUE;
+    }
+
+    public boolean canDeliver(Order order) {
+
+        if (order == null) {
+            return false;
+        }
+
+        return canDeliver(order.getDeliveryDistance())
+                && order.getTotalQuantity() <= getMaxOrderCapacity();
     }
 }

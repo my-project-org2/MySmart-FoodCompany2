@@ -3,15 +3,8 @@ package pk1;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * يمثل طلب الطعام في نظام التوصيل الذكي.
- * يحتوي على تفاصيل العميل والمطعم والأصناف
- * وحالة الطلب وتفاصيل التسعير.
- *
- * @author Noor Shakhsher
- * @version 1.0
- */
-public class Order {
+
+public class Order implements OrderSubject {
 
     /**
      * الحالات الممكنة للطلب.
@@ -40,6 +33,10 @@ public class Order {
     // Dynamic Pricing
     private double pricingAdjustment;
     private String pricingType = "Normal";
+
+    // Observer Pattern
+    private final List<OrderObserver> observers =
+            new ArrayList<>();
 
     /**
      * إنشاء طلب جديد.
@@ -96,12 +93,25 @@ public class Order {
     }
 
     /**
-     * يحدد حالة جديدة للطلب.
+     * يحدد حالة جديدة للطلب ويبلغ المراقبين
+     * عند حدوث تغيير في الحالة.
      *
      * @param status الحالة الجديدة
      */
     public void setStatus(OrderStatus status) {
-        this.status = status;
+
+        if (status == null) {
+            throw new IllegalArgumentException(
+                    "Order status cannot be null."
+            );
+        }
+
+        if (this.status != status) {
+
+            this.status = status;
+
+            notifyObservers();
+        }
     }
 
     /**
@@ -196,4 +206,70 @@ public class Order {
                 + deliveryFee
                 + pricingAdjustment;
     }
+
+    // ================= OBSERVER PATTERN =================
+
+    /**
+     * Registers an observer to receive order updates.
+     *
+     * @param observer observer to register
+     */
+    @Override
+    public void addObserver(OrderObserver observer) {
+
+        if (observer != null
+                && !observers.contains(observer)) {
+
+            observers.add(observer);
+        }
+    }
+
+    /**
+     * Removes a registered observer.
+     *
+     * @param observer observer to remove
+     */
+    @Override
+    public void removeObserver(OrderObserver observer) {
+
+        observers.remove(observer);
+    }
+
+    /**
+     * Notifies all registered observers
+     * about the current order state.
+     */
+    @Override
+    public void notifyObservers() {
+
+        for (OrderObserver observer :
+                new ArrayList<>(observers)) {
+
+            observer.update(this);
+        }
+    }
+    // ================= ORDER TYPE POLYMORPHISM =================
+
+    public String getOrderType() {
+        return "Standard";
+    }
+
+    public double getAdditionalDeliveryFee() {
+        return 0.0;
+    }
+
+    public void validateOrderType() {
+        // Standard orders follow normal delivery policies.
+    }
+    public int getTotalQuantity() {
+
+        int totalQuantity = 0;
+
+        for (OrderItem item : items) {
+            totalQuantity += item.getQuantity();
+        }
+
+        return totalQuantity;
+    }
+
 }
