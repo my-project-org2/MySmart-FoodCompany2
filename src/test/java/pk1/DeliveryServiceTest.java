@@ -1,167 +1,25 @@
-
 package pk1;
-
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import pk1.DomainLayer.Customer;
-import pk1.DomainLayer.Driver;
-import pk1.DomainLayer.Order;
-import pk1.ServiceLayer.DeliveryService;
-import pk1.ServiceLayer.NotificationService;
-
-import java.util.Arrays;
-import java.util.Collections;
-
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import pk1.DomainLayer.*;
+import pk1.ServiceLayer.*;
+import pk1.PersistenceLayer.OrderRepository;
+import java.util.*;
+import java.time.LocalDateTime;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static pk1.DomainLayer.Order.OrderStatus.*;
 
 class DeliveryServiceTest {
+    Order order() { return new Order(901, new Customer(1,"Test","test@example.com","Nablus"), new Restaurant(1,"Test",true,new ArrayList<>()), "Nablus"); }
 
-    private NotificationService notificationService;
-    private DeliveryService deliveryService;
+    NotificationService notification=mock(NotificationService.class);
+    DeliveryService service=new DeliveryService(notification);
+    @Test void assignsFirstEligible(){Order o=order(); Driver a=new CarDriver(1,"A","1"), b=new CarDriver(2,"B","1"), c=new CarDriver(3,"C","1"); a.setAvailable(false); assertTrue(service.assignDriverToOrder(o,List.of(a,b,c))); assertFalse(b.isAvailable()); assertTrue(c.isAvailable()); verify(notification).sendOrderEmail("test@example.com","Midnight Roast - Driver Assigned","Your driver B has been assigned to your order.");}
+    @Test void noEligibleDriver(){Driver d=new BicycleDriver(1,"B","1"); Order o=order(); o.setDeliveryDistance(10); assertFalse(service.assignDriverToOrder(o,List.of(d))); assertFalse(service.assignDriverToOrder(o,List.of())); assertFalse(service.assignDriverToOrder(o,null)); verifyNoInteractions(notification);}
+    @Test void observerHandlesDeliveryNotifications(){Order o=order(); o.addObserver(new CustomerNotificationObserver(notification)); o.setStatus(CONFIRMED); o.setStatus(PREPARING); o.setStatus(READY); clearInvocations(notification); service.updateDeliveryStatus(o,OUT_FOR_DELIVERY); service.updateDeliveryStatus(o,DELIVERED); verify(notification).sendOrderEmail("test@example.com","Smart Food Delivery - Order Update","Your order #901 status has changed to: OUT_FOR_DELIVERY"); verify(notification).sendOrderEmail("test@example.com","Smart Food Delivery - Order Update","Your order #901 status has changed to: DELIVERED");}
+    @Test void rejectsInvalidStatus(){assertThrows(IllegalArgumentException.class,()->service.updateDeliveryStatus(null,READY)); assertThrows(IllegalArgumentException.class,()->service.updateDeliveryStatus(order(),null)); assertThrows(IllegalStateException.class,()->service.updateDeliveryStatus(order(),DELIVERED));}
+    @Test void rejectsStrategyReturningOutsider(){Driver d=new CarDriver(1,"A","1"), other=new CarDriver(2,"B","1"); service.setStrategy((drivers,o)->other); assertNull(service.selectDriver(order(),List.of(d)));}
 
-    private Order order;
-    private Customer customer;
-
-    @BeforeEach
-    void setUp() {
-        notificationService = mock(NotificationService.class);
-        deliveryService = new DeliveryService(notificationService);
-
-        order = mock(Order.class);
-        customer = mock(Customer.class);
-
-        when(order.getCustomer()).thenReturn(customer);
-        when(customer.getEmail()).thenReturn("test@example.com");
-    }
-
-    @Test
-    void shouldAssignFirstAvailableDriver() {
-        Driver unavailable = mock(Driver.class);
-        Driver available = mock(Driver.class);
-
-        when(unavailable.isAvailable()).thenReturn(false);
-        when(available.isAvailable()).thenReturn(true);
-        when(available.getName()).thenReturn("Ahmad");
-
-        boolean result = deliveryService.assignDriverToOrder(
-                order,
-                Arrays.asList(unavailable, available)
-        );
-
-        assertTrue(result);
-
-        verify(available).setAvailable(false);
-        verify(unavailable, never()).setAvailable(false);
-
-        verify(notificationService).sendOrderEmail(
-                "test@example.com",
-                "Midnight Roast - Driver Assigned",
-                "Your driver Ahmad has been assigned to your order."
-        );
-    }
-
-    @Test
-    void shouldReturnFalseWhenNoDriverAvailable() {
-        Driver driver = mock(Driver.class);
-
-        when(driver.isAvailable()).thenReturn(false);
-
-        boolean result = deliveryService.assignDriverToOrder(
-                order,
-                Collections.singletonList(driver)
-        );
-
-        assertFalse(result);
-
-        verify(driver, never()).setAvailable(false);
-        verifyNoInteractions(notificationService);
-    }
-
-    @Test
-    void shouldReturnFalseForEmptyDriverList() {
-        boolean result = deliveryService.assignDriverToOrder(
-                order,
-                Collections.emptyList()
-        );
-
-        assertFalse(result);
-        verifyNoInteractions(notificationService);
-    }
-
-    @Test
-    void shouldAssignOnlyFirstAvailableDriver() {
-        Driver first = mock(Driver.class);
-        Driver second = mock(Driver.class);
-
-        when(first.isAvailable()).thenReturn(true);
-        when(first.getName()).thenReturn("Ali");
-
-        boolean result = deliveryService.assignDriverToOrder(
-                order,
-                Arrays.asList(first, second)
-        );
-
-        assertTrue(result);
-
-        verify(first).setAvailable(false);
-        verifyNoInteractions(second);
-
-        verify(notificationService, times(1))
-                .sendOrderEmail(
-                        "test@example.com",
-                        "Midnight Roast - Driver Assigned",
-                        "Your driver Ali has been assigned to your order."
-                );
-    }
-
-    @Test
-    void shouldNotifyWhenOutForDelivery() {
-        deliveryService.updateDeliveryStatus(
-                order,
-                Order.OrderStatus.OUT_FOR_DELIVERY
-        );
-
-        verify(order).setStatus(
-                Order.OrderStatus.OUT_FOR_DELIVERY
-        );
-
-        verify(notificationService).sendOrderEmail(
-                "test@example.com",
-                "Midnight Roast - Out for Delivery",
-                "Your order is out for delivery!"
-        );
-    }
-
-    @Test
-    void shouldNotifyWhenDelivered() {
-        deliveryService.updateDeliveryStatus(
-                order,
-                Order.OrderStatus.DELIVERED
-        );
-
-        verify(order).setStatus(
-                Order.OrderStatus.DELIVERED
-        );
-
-        verify(notificationService).sendOrderEmail(
-                "test@example.com",
-                "Midnight Roast - Order Delivered",
-                "Your order has been delivered. Enjoy your meal!"
-        );
-    }
-
-    @Test
-    void shouldNotSendNotificationForOtherStatus() {
-        deliveryService.updateDeliveryStatus(
-                order,
-                Order.OrderStatus.PENDING
-        );
-
-        verify(order).setStatus(
-                Order.OrderStatus.PENDING
-        );
-
-        verifyNoInteractions(notificationService);
-    }
 }

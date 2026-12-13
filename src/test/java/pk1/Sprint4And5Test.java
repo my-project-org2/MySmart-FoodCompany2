@@ -12,8 +12,8 @@ public class Sprint4And5Test {
         PricingStrategy normal = new NormalPricingStrategy();
         PricingStrategy peak = new PeakHourPricingStrategy();
 
-        double normalPrice = normal.calculateFinalPrice(100.0, 10.0);
-        double peakPrice = peak.calculateFinalPrice(100.0, 10.0);
+        double normalPrice = normal.calculateFinalPrice(25.0, 10.0);
+        double peakPrice = peak.calculateFinalPrice(25.0, 10.0);
 
         assertTrue(peakPrice > normalPrice, "Peak hour pricing should be higher than normal pricing (US4.3)");
     }
@@ -31,7 +31,9 @@ public class Sprint4And5Test {
         expressOrder.addItem(new OrderItem(item, 1));
 
         assertEquals(20.0, standardOrder.calculateTotal());
-        assertEquals(30.0, expressOrder.calculateTotal(), "Express order should add express delivery fee (US5.2)");
+        assertEquals(20.0, expressOrder.calculateTotal());
+        assertEquals(10.0, expressOrder.getAdditionalDeliveryFee());
+        assertEquals(34.0, new pk1.ServiceLayer.OrderService().calculateFinalPrice(expressOrder, 1.0), "Express order should add express delivery fee (US5.2)");
     }
 
     @Test

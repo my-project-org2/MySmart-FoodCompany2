@@ -1,4 +1,3 @@
-
 package pk1.ServiceLayer;
 
 import pk1.DomainLayer.Order;
@@ -25,16 +24,23 @@ public class PaymentService {
             );
         }
 
+        // Prevent duplicate payments.
+        if (order.getPaymentStatus() == Order.PaymentStatus.PAID) {
+            return false;
+        }
+
+        // Only pending orders can be paid.
+        if (order.getStatus() != Order.OrderStatus.PENDING) {
+            return false;
+        }
+
+        // Validate the received amount.
         if (!Double.isFinite(amountPaid) || amountPaid < 0) {
             order.setPaymentStatus(Order.PaymentStatus.FAILED);
             return false;
         }
 
-        if (order.getStatus() != Order.OrderStatus.PENDING) {
-            order.setPaymentStatus(Order.PaymentStatus.FAILED);
-            return false;
-        }
-
+        // Calculate the complete order price.
         double totalDue = order.calculateFinalTotal();
 
         if (!Double.isFinite(totalDue) || totalDue <= 0) {
@@ -42,17 +48,18 @@ public class PaymentService {
             return false;
         }
 
-        if (amountPaid >= totalDue) {
-
-            order.setPaymentStatus(Order.PaymentStatus.PAID);
-
-            // Confirm the order after successful payment.
-            order.setStatus(Order.OrderStatus.CONFIRMED);
-
-            return true;
+        // Reject insufficient payments.
+        if (amountPaid < totalDue) {
+            order.setPaymentStatus(Order.PaymentStatus.FAILED);
+            return false;
         }
 
-        order.setPaymentStatus(Order.PaymentStatus.FAILED);
-        return false;
+        // Record successful payment.
+        order.setPaymentStatus(Order.PaymentStatus.PAID);
+
+        // Confirm the order after successful payment.
+        order.setStatus(Order.OrderStatus.CONFIRMED);
+
+        return true;
     }
 }

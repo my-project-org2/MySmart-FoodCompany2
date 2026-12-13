@@ -31,7 +31,7 @@ class ManagerDashboardExtraTest {
     private ArrayList<String> originalNotifications;
 
     private Map<Integer, Integer> originalAssignments;
-    private ArrayList<pk1.DomainLayer.Order> originalOrders;
+    private ArrayList<Order> originalOrders;
 
     @BeforeAll
     static void initJavaFX() throws Exception {
@@ -582,12 +582,13 @@ class ManagerDashboardExtraTest {
 
         ManagerDashboard.getManagedDrivers().add(driver);
 
-        pk1.DomainLayer.Order order = new pk1.DomainLayer.Order(
-                9002, null, null, "Ramallah"
+        Order order = new Order(
+                9002, new pk1.DomainLayer.Customer(1, "Test", "test@example.com", "Ramallah"), new pk1.DomainLayer.Restaurant(1, "Test", true, null), "Ramallah"
         );
 
         OrderService.allOrders.add(order);
 
+        advanceToDelivery(order);
         getAssignedDriversMap().put(9002, 703);
 
         assertTrue(
@@ -597,7 +598,7 @@ class ManagerDashboardExtraTest {
         );
 
         assertEquals(
-                pk1.DomainLayer.Order.OrderStatus.DELIVERED,
+                Order.OrderStatus.DELIVERED,
                 order.getStatus()
         );
 
@@ -631,8 +632,8 @@ class ManagerDashboardExtraTest {
                 )
         );
 
-        pk1.DomainLayer.Order order = new pk1.DomainLayer.Order(
-                9003, null, null, "Ramallah"
+        Order order = new Order(
+                9003, new pk1.DomainLayer.Customer(1, "Test", "test@example.com", "Ramallah"), new pk1.DomainLayer.Restaurant(1, "Test", true, null), "Ramallah"
         );
 
         OrderService.allOrders.add(order);
@@ -646,7 +647,7 @@ class ManagerDashboardExtraTest {
         );
 
         assertEquals(
-                pk1.DomainLayer.Order.OrderStatus.PENDING,
+                Order.OrderStatus.PENDING,
                 order.getStatus()
         );
     }
@@ -663,17 +664,18 @@ class ManagerDashboardExtraTest {
                 )
         );
 
-        pk1.DomainLayer.Order delivered = new pk1.DomainLayer.Order(
-                9004, null, null, "Ramallah"
+        Order delivered = new Order(
+                9004, new pk1.DomainLayer.Customer(1, "Test", "test@example.com", "Ramallah"), new pk1.DomainLayer.Restaurant(1, "Test", true, null), "Ramallah"
         );
 
-        delivered.setStatus(pk1.DomainLayer.Order.OrderStatus.DELIVERED);
+        advanceToDelivery(delivered);
+        delivered.setStatus(Order.OrderStatus.DELIVERED);
 
-        pk1.DomainLayer.Order cancelled = new pk1.DomainLayer.Order(
-                9005, null, null, "Ramallah"
+        Order cancelled = new Order(
+                9005, new pk1.DomainLayer.Customer(1, "Test", "test@example.com", "Ramallah"), new pk1.DomainLayer.Restaurant(1, "Test", true, null), "Ramallah"
         );
 
-        cancelled.setStatus(pk1.DomainLayer.Order.OrderStatus.CANCELLED);
+        cancelled.setStatus(Order.OrderStatus.CANCELLED);
 
         OrderService.allOrders.addAll(delivered, cancelled);
 
@@ -705,14 +707,16 @@ class ManagerDashboardExtraTest {
 
         ManagerDashboard.getManagedDrivers().add(driver);
 
-        pk1.DomainLayer.Order firstOrder = new pk1.DomainLayer.Order(
-                9006, null, null, "Ramallah"
+        Order firstOrder = new Order(
+                9006, new pk1.DomainLayer.Customer(1, "Test", "test@example.com", "Ramallah"), new pk1.DomainLayer.Restaurant(1, "Test", true, null), "Ramallah"
         );
 
-        pk1.DomainLayer.Order secondOrder = new Order(
-                9007, null, null, "Ramallah"
+        Order secondOrder = new Order(
+                9007, new pk1.DomainLayer.Customer(1, "Test", "test@example.com", "Ramallah"), new pk1.DomainLayer.Restaurant(1, "Test", true, null), "Ramallah"
         );
 
+        advanceToDelivery(firstOrder);
+        advanceToDelivery(secondOrder);
         OrderService.allOrders.addAll(firstOrder, secondOrder);
 
         getAssignedDriversMap().put(9006, 707);
@@ -751,5 +755,11 @@ class ManagerDashboardExtraTest {
                         "Missing Order Driver", 9999
                 )
         );
+    }
+    private void advanceToDelivery(Order order) {
+        order.setStatus(Order.OrderStatus.CONFIRMED);
+        order.setStatus(Order.OrderStatus.PREPARING);
+        order.setStatus(Order.OrderStatus.READY);
+        order.setStatus(Order.OrderStatus.OUT_FOR_DELIVERY);
     }
 }

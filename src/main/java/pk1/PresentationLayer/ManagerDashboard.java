@@ -33,6 +33,7 @@ import pk1.ServiceLayer.AuthService;
 import pk1.ServiceLayer.DeliveryService;
 import pk1.ServiceLayer.NotificationService;
 import pk1.ServiceLayer.OrderService;
+import pk1.ServiceLayer.OrderEventLog;
 
 import java.util.Locale;
 import java.util.Map;
@@ -171,7 +172,7 @@ public class ManagerDashboard {
     private static final ObservableList<ManagedDriver> managedDrivers = FXCollections.observableArrayList();
     private static final javafx.collections.ObservableMap<Integer, Integer> assignedDrivers =
             FXCollections.observableMap(new LinkedHashMap<>());
-    private static final ObservableList<String> driverNotifications = FXCollections.observableArrayList();
+    private static final ObservableList<String> driverNotifications = OrderEventLog.getNotifications();
     private static int nextDriverId = 1;
 
     public static class ManagedDriver {
@@ -207,7 +208,7 @@ public class ManagerDashboard {
     }
 
     private static void logDriverNotification(String message) {
-        driverNotifications.add(0, java.time.LocalTime.now().withNano(0) + "  " + message);
+        OrderEventLog.log(message);
     }
 
     // Observe assignment changes directly, without polling.
@@ -239,15 +240,8 @@ public class ManagerDashboard {
     }
 
     // Shared observer for order status notifications in the in-app log.
-    private static final OrderObserver orderLogObserver = order -> {
-        logDriverNotification("Order #" + order.getOrderId()
-                + " status changed to " + order.getStatus() + ".");
-    };
-
     public static void registerOrderObserver(Order order) {
-        if (order != null) {
-            order.addObserver(orderLogObserver);
-        }
+        OrderEventLog.registerOrderObserver(order);
     }
 
     private TableView<Order> ordersTable;
@@ -1581,141 +1575,35 @@ public class ManagerDashboard {
         );
 
         HBox actions = new HBox(8);
-
         actions.setAlignment(Pos.CENTER_LEFT);
         actions.setMaxWidth(Double.MAX_VALUE);
 
-        Button acceptBtn = styleButton(
-                "Accept & Prepare"
-        );
-
-        Button outBtn = styleButton(
-                "Out for Delivery"
-        );
-
-        Button completeBtn = styleButton(
-                "Mark Delivered"
-        );
+        Button confirmBtn = styleButton("Confirm");
+        Button acceptBtn = styleButton("Prepare");
+        Button readyBtn = styleButton("Mark as Ready");
+        Button outBtn = styleButton("Out for Delivery");
+        Button completeBtn = styleButton("Mark Delivered");
 
         Button[] actionButtons = {
-                acceptBtn,
-                outBtn,
-                completeBtn
+                confirmBtn, acceptBtn, readyBtn, outBtn, completeBtn
         };
-
         for (Button button : actionButtons) {
-
             button.setMaxWidth(Double.MAX_VALUE);
-
-            HBox.setHgrow(
-                    button,
-                    Priority.ALWAYS
-            );
+            HBox.setHgrow(button, Priority.ALWAYS);
         }
 
-        acceptBtn.setOnAction(e -> {
+        confirmBtn.setOnAction(e -> transitionSelectedOrder(
+                Order.OrderStatus.PENDING, Order.OrderStatus.CONFIRMED));
+        acceptBtn.setOnAction(e -> transitionSelectedOrder(
+                Order.OrderStatus.CONFIRMED, Order.OrderStatus.PREPARING));
+        readyBtn.setOnAction(e -> transitionSelectedOrder(
+                Order.OrderStatus.PREPARING, Order.OrderStatus.READY));
+        outBtn.setOnAction(e -> transitionSelectedOrder(
+                Order.OrderStatus.READY, Order.OrderStatus.OUT_FOR_DELIVERY));
+        completeBtn.setOnAction(e -> transitionSelectedOrder(
+                Order.OrderStatus.OUT_FOR_DELIVERY, Order.OrderStatus.DELIVERED));
 
-            Order selected = ordersTable
-                    .getSelectionModel()
-                    .getSelectedItem();
-
-            if (selected != null) {
-
-                registerOrderObserver(selected);
-                selected.setStatus(
-                        Order.OrderStatus.PREPARING
-                );
-
-                ordersTable.refresh();
-                updateStats();
-
-                showAlert(
-                        "Success",
-                        "Order #" + selected.getOrderId() +
-                                " status updated to Preparing."
-                );
-
-            } else {
-
-                showAlert(
-                        "Selection Required",
-                        "Please click and select an order from the table first!"
-                );
-            }
-        });
-
-        outBtn.setOnAction(e -> {
-
-            Order selected = ordersTable
-                    .getSelectionModel()
-                    .getSelectedItem();
-
-            if (selected != null) {
-
-                if (!assignedDrivers.containsKey(selected.getOrderId())) {
-                    showAlert("Driver Required", "Assign an available driver in Driver Management first.");
-                    return;
-                }
-                registerOrderObserver(selected);
-                selected.setStatus(
-                        Order.OrderStatus.OUT_FOR_DELIVERY
-                );
-
-                ordersTable.refresh();
-                updateStats();
-
-                showAlert(
-                        "Success",
-                        "Order #" + selected.getOrderId() +
-                                " is now Out for Delivery."
-                );
-
-            } else {
-
-                showAlert(
-                        "Selection Required",
-                        "Please click and select an order from the table first!"
-                );
-            }
-        });
-
-        completeBtn.setOnAction(e -> {
-
-            Order selected = ordersTable
-                    .getSelectionModel()
-                    .getSelectedItem();
-
-            if (selected != null) {
-
-                registerOrderObserver(selected);
-                selected.setStatus(
-                        Order.OrderStatus.DELIVERED
-                );
-                releaseAssignedDriver(selected.getOrderId());
-
-                ordersTable.refresh();
-                updateStats();
-
-                showAlert(
-                        "Success",
-                        "Order #" + selected.getOrderId() +
-                                " marked as Delivered."
-                );
-
-            } else {
-
-                showAlert(
-                        "Selection Required",
-                        "Please click and select an order from the table first!"
-                );
-            }
-        });
-
-        actions.getChildren().addAll(
-                acceptBtn,
-                outBtn,
-                completeBtn
-        );
+        actions.getChildren().addAll(actionButtons);
 
         section.getChildren().addAll(
                 label,
@@ -1724,6 +1612,43 @@ public class ManagerDashboard {
         );
 
         return section;
+    }
+
+    private void transitionSelectedOrder(Order.OrderStatus expected,
+                                         Order.OrderStatus next) {
+        Order selected = ordersTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert("Selection Required", "Please select an order first.");
+            return;
+        }
+        if (selected.getStatus() != expected) {
+            showAlert("Invalid Status", "Current status: " + selected.getStatus()
+                    + ". Required status: " + expected + ".");
+            return;
+        }
+        if (next == Order.OrderStatus.OUT_FOR_DELIVERY
+                && !assignedDrivers.containsKey(selected.getOrderId())) {
+            showAlert("Driver Required", "Assign an available driver in Driver Management first.");
+            return;
+        }
+        try {
+            registerOrderObserver(selected);
+            selected.setStatus(next);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            showAlert("Invalid Status", ex.getMessage());
+            return;
+        }
+        if (selected.getStatus() != next) {
+            showAlert("Invalid Status", "The order status was not updated.");
+            return;
+        }
+        if (next == Order.OrderStatus.DELIVERED) {
+            releaseAssignedDriver(selected.getOrderId());
+        }
+        ordersTable.refresh();
+        updateStats();
+        showAlert("Success", "Order #" + selected.getOrderId()
+                + " status updated to " + next.toString().replace('_', ' ') + ".");
     }
 
     // --------------------------------------------------
@@ -1991,7 +1916,7 @@ public class ManagerDashboard {
             DeliveryService service = new DeliveryService(new NotificationService());
             Driver candidate = toDomainDriver(d);
             if (!service.canAssignDriver(o, candidate)) {
-                showAlert("Ineligible Driver", "This vehicle cannot deliver the selected order. Check distance and battery."); return;
+                showAlert("Ineligible Driver", "This vehicle cannot deliver the selected order. Check distance, order size and battery."); return;
             }
             if (!service.assignDriverToOrder(o, java.util.Collections.singletonList(candidate))) {
                 showAlert("Assignment Failed", "The driver could not be assigned."); return;
@@ -2755,13 +2680,19 @@ public class ManagerDashboard {
 
             if (order.getOrderId() == orderId) {
 
-                if (order.getStatus() == Order.OrderStatus.DELIVERED
-                        || order.getStatus() == Order.OrderStatus.CANCELLED) {
+                if (order.getStatus() != Order.OrderStatus.OUT_FOR_DELIVERY) {
                     return false;
                 }
 
                 registerOrderObserver(order);
-                order.setStatus(Order.OrderStatus.DELIVERED);
+                try {
+                    order.setStatus(Order.OrderStatus.DELIVERED);
+                } catch (IllegalArgumentException | IllegalStateException ex) {
+                    return false;
+                }
+                if (order.getStatus() != Order.OrderStatus.DELIVERED) {
+                    return false;
+                }
 
                 releaseAssignedDriver(orderId);
 

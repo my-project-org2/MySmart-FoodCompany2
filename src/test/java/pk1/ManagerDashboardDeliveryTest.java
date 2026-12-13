@@ -79,6 +79,10 @@ class ManagerDashboardDeliveryTest {
 
         when(order.getOrderId()).thenReturn(id);
         when(order.getStatus()).thenReturn(status);
+        doAnswer(inv -> {
+            when(order.getStatus()).thenReturn(inv.getArgument(0, Order.OrderStatus.class));
+            return null;
+        }).when(order).setStatus(any(Order.OrderStatus.class));
 
         return order;
     }
@@ -284,7 +288,7 @@ class ManagerDashboardDeliveryTest {
 
         Order order = mockOrder(
                 1001,
-                Order.OrderStatus.PREPARING
+                Order.OrderStatus.OUT_FOR_DELIVERY
         );
 
         OrderService.allOrders.add(order);

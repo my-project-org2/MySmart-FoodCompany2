@@ -11,9 +11,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import pk1.DomainLayer.*;
 import pk1.DomainLayer.MenuItem;
-import pk1.ServiceLayer.DeliveryService;
-import pk1.ServiceLayer.NotificationService;
 import pk1.ServiceLayer.OrderService;
+import pk1.ServiceLayer.PaymentService;
 
 import java.net.URL;
 import java.time.LocalDate;
@@ -64,6 +63,7 @@ public class OrdersPage {
     private Button createOrderButton;
     private Button cancelButton;
 
+    private Order currentOrder;
     private boolean orderCreated = false;
     private String orderStatus = "Pending";
     private int currentOrderNumber = -1;
@@ -312,6 +312,7 @@ public class OrdersPage {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+        StyledAlert.style(alert);
         alert.showAndWait();
     }
 
@@ -1410,6 +1411,12 @@ public class OrdersPage {
                 )
         );
 
+        if (currentOrder != null) {
+            orderStatus = currentOrder.getStatus().name();
+            orderCreated = currentOrder.getStatus() != Order.OrderStatus.DELIVERED
+                    && currentOrder.getStatus() != Order.OrderStatus.CANCELLED;
+        }
+
         boolean restaurantOpen =
                 isCartRestaurantOpen();
 
@@ -1443,7 +1450,7 @@ public class OrdersPage {
 
         boolean canCancel =
                 orderCreated
-                        && orderStatus.equals("Pending");
+                        && orderStatus.equalsIgnoreCase("Pending");
 
         cancelButton.setVisible(
                 canCancel
@@ -1459,14 +1466,15 @@ public class OrdersPage {
                     "Order #" + currentOrderNumber
                             + "  •  Status: "
                             + orderStatus
+                            + "  •  Payment: " + currentOrder.getPaymentStatus()
             );
 
         } else if (currentOrderNumber > 0
-                && orderStatus.equals("Cancelled")) {
+                && currentOrder != null && !orderCreated) {
 
             statusLabel.setText(
                     "Order #" + currentOrderNumber
-                            + "  •  Status: Cancelled"
+                            + "  •  Status: " + orderStatus
             );
 
         } else {
@@ -1610,12 +1618,7 @@ public class OrdersPage {
                     null
             );
 
-            OrderService orderService =
-                    new OrderService(
-                            new DeliveryService(
-                                    new NotificationService()
-                            )
-                    );
+            OrderService orderService = new OrderService();
 
             Order order =
                     orderService.placeOrder(
@@ -1649,28 +1652,25 @@ public class OrdersPage {
             double total = orderService.calculateFinalPrice(order, distance);
             double delivery = order.getDeliveryFee();
 
-            // Preserve the existing driver integration.
-            List<Driver> drivers =
-                    new ArrayList<>();
-
-            drivers.add(
-                    new Driver(
-                            1,
-                            "Ahmed Driver",
-                            "0590000000"
-                    )
-            );
-
-            orderService.confirmOrder(
-                    order,
-                    "Scheduled".equals(selectedOrderType)
-                            ? java.util.Collections.emptyList() : drivers
-            );
+            // Simulated cash checkout. Keep the cart if payment is cancelled.
+            if (!requestCashPayment(order, total)) {
+                OrderService.allOrders.remove(order);
+                refresh();
+                return;
+            }
+            currentOrder = order;
+            order.addObserver(updated -> {
+                Runnable update = () -> {
+                    if (currentPage == this) refresh();
+                };
+                if (javafx.application.Platform.isFxApplicationThread()) update.run();
+                else javafx.application.Platform.runLater(update);
+            });
 
             orderCreated = true;
             totalOrders++;
 
-            orderStatus = "Pending";
+            orderStatus = order.getStatus().name();
 
             currentOrderNumber =
                     createdOrderNumber;
@@ -1711,6 +1711,27 @@ public class OrdersPage {
     // ==============================================
     // ORDER SUCCESS DIALOG
     // ==============================================
+
+    private boolean requestCashPayment(Order order, double total) {
+        PaymentService paymentService = new PaymentService();
+        while (true) {
+            TextInputDialog dialog = new TextInputDialog(String.format(Locale.US, "%.2f", total));
+            dialog.setTitle("Cash Payment");
+            dialog.setHeaderText("Simulated cash checkout");
+            dialog.setContentText(String.format(Locale.US, "Total: $%.2f. Enter cash amount:", total));
+            dialog.getDialogPane().setStyle("-fx-background-color: " + WHITE + ";");
+            java.util.Optional<String> result = dialog.showAndWait();
+            if (!result.isPresent()) return false;
+            double amount;
+            try {
+                amount = Double.parseDouble(result.get().trim());
+            } catch (NumberFormatException ex) {
+                amount = Double.NaN;
+            }
+            if (paymentService.processCashPayment(order, amount)) return true;
+            showMessage("Payment Failed", "Enter a valid amount sufficient to cover the order total.");
+        }
+    }
 
     private void showOrderSuccessDialog(
             int orderId,
@@ -1840,6 +1861,7 @@ public class OrdersPage {
                 "Delivery: " + selectedSchedule.toString().replace('T', ' '));
         scheduleDetails.setVisible(selectedSchedule != null);
         scheduleDetails.setManaged(selectedSchedule != null);
+        Label paymentDetails = new Label("Payment: Cash - PAID");
         Label pricingDetails = new Label("Pricing Type: " + pricingType);
         Label adjustmentDetails = new Label("Pricing Adjustment: " + formatAdjustment(adjustment));
 
@@ -1859,6 +1881,7 @@ public class OrdersPage {
                 deliveryFee,
                 orderTypeDetails,
                 scheduleDetails,
+                paymentDetails,
                 pricingDetails,
                 adjustmentDetails,
                 totalLabel
@@ -1889,6 +1912,7 @@ public class OrdersPage {
                 deliveryFee,
                 orderTypeDetails,
                 scheduleDetails,
+                paymentDetails,
                 pricingDetails,
                 adjustmentDetails,
                 separator,
@@ -1950,7 +1974,7 @@ public class OrdersPage {
     private void cancelOrder() {
 
         if (!orderCreated
-                || !orderStatus.equals("Pending")) {
+                || !orderStatus.equalsIgnoreCase("Pending")) {
 
             showMessage(
                     "Cancellation Not Allowed",
@@ -1977,11 +2001,17 @@ public class OrdersPage {
                 "Are you sure you want to cancel this order?"
         );
 
+        StyledAlert.style(confirmation);
         confirmation.showAndWait().ifPresent(
                 response -> {
 
                     if (response == ButtonType.OK) {
 
+                        if (currentOrder == null || currentOrder.getStatus() != Order.OrderStatus.PENDING) {
+                            showMessage("Cancellation Not Allowed", "This order can no longer be cancelled.");
+                            return;
+                        }
+                        currentOrder.setStatus(Order.OrderStatus.CANCELLED);
                         orderStatus = "Cancelled";
                         orderCreated = false;
 
@@ -2012,6 +2042,7 @@ public class OrdersPage {
         alert.setHeaderText(null);
         alert.setContentText(message);
 
+        StyledAlert.style(alert);
         alert.showAndWait();
     }
 

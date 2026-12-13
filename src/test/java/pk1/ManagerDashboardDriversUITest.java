@@ -48,6 +48,7 @@ class ManagerDashboardDriversUITest {
             List<String> oldNotifications =
                     new ArrayList<>(ManagerDashboard.getDriverNotifications());
 
+            List<pk1.DomainLayer.Order> oldOrders = new ArrayList<>(pk1.ServiceLayer.OrderService.allOrders);
             int oldNextId = -1;
 
             try {
@@ -215,6 +216,16 @@ class ManagerDashboardDriversUITest {
                 assertEquals(1, driverBox.getItems().size());
 
                 // 5. Find the recommended driver.
+                pk1.DomainLayer.Order testOrder = new pk1.DomainLayer.Order(98765,
+                        new pk1.DomainLayer.Customer(1, "Test", "test@example.com", "Nablus"),
+                        new pk1.DomainLayer.Restaurant(1, "Test", true, null), "Nablus");
+                testOrder.setDeliveryDistance(3);
+                testOrder.setStatus(pk1.DomainLayer.Order.OrderStatus.CONFIRMED);
+                pk1.ServiceLayer.OrderService.allOrders.add(testOrder);
+                @SuppressWarnings("unchecked")
+                ComboBox<pk1.DomainLayer.Order> orderBox =
+                        (ComboBox<pk1.DomainLayer.Order>) assignmentRow.getChildren().get(0);
+                orderBox.setValue(testOrder);
                 strategy.setValue("Fastest Driver");
 
                 fireAndDismiss(recommend);
@@ -247,6 +258,7 @@ class ManagerDashboardDriversUITest {
 
             } finally {
                 closeShowingWindows();
+                pk1.ServiceLayer.OrderService.allOrders.setAll(oldOrders);
 
                 ManagerDashboard.getManagedDrivers().clear();
                 ManagerDashboard.getManagedDrivers().addAll(oldDrivers);

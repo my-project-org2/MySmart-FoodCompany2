@@ -20,7 +20,7 @@ public class OrderServiceTest {
 
     @BeforeEach
     public void setUp() {
-        orderService = new OrderService();
+        orderService = new OrderService(null, org.mockito.Mockito.mock(pk1.ServiceLayer.NotificationService.class));
         customer = new Customer(1, "Noor", "noor@example.com", "Nablus Main St.");
         itemAvailable = new MenuItem(101, "Burger", 25.0, true);
         itemUnavailable = new MenuItem(102, "Pizza", 30.0, false);
@@ -63,6 +63,7 @@ public class OrderServiceTest {
     public void testCancelPreparingOrderFails() {
         Order order = orderService.placeOrder(1, customer, restaurant, "Nablus Main St.");
 
+        order.setStatus(Order.OrderStatus.CONFIRMED);
         order.setStatus(Order.OrderStatus.PREPARING);
 
         boolean cancelled = orderService.cancelOrder(order);

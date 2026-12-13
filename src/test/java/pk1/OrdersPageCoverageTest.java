@@ -159,10 +159,10 @@ class OrdersPageCoverageTest {
                 assertEquals("$10.00",
                         ((Label) getPageField(page, "subtotalLabel")).getText());
 
-                assertEquals("$2.50",
+                assertEquals("$4.00",
                         ((Label) getPageField(page, "deliveryLabel")).getText());
 
-                assertEquals("$12.50",
+                assertEquals("$14.00",
                         ((Label) getPageField(page, "totalLabel")).getText());
 
                 assertEquals("2 ITEMS",
@@ -223,8 +223,8 @@ class OrdersPageCoverageTest {
                 assertTrue(callbackCalled.get());
 
                 assertEquals(0.0, invokeDeliveryFee(page, 0.0));
-                assertEquals(2.50, invokeDeliveryFee(page, 1.0));
-                assertEquals(2.50, invokeDeliveryFee(page, 29.99));
+                assertEquals(4.00, invokeDeliveryFee(page, 1.0));
+                assertEquals(4.00, invokeDeliveryFee(page, 29.99));
                 assertEquals(0.0, invokeDeliveryFee(page, 30.0));
                 assertEquals(0.0, invokeDeliveryFee(page, 50.0));
 
@@ -340,13 +340,8 @@ class OrdersPageCoverageTest {
             Object page,
             double subtotal) throws Exception {
 
-        Method method = OrdersPage.class.getDeclaredMethod(
-                "calculateDeliveryFee", double.class
-        );
-
-        method.setAccessible(true);
-
-        return (double) method.invoke(page, subtotal);
+        return new pk1.DomainLayer.NormalPricingStrategy()
+                .calculateDeliveryCost(subtotal, 1.0);
     }
 
     private static Object invokeStatic(

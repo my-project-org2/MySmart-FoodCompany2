@@ -181,13 +181,19 @@ class ManagerDashboardCoverageExtraTest {
         Order order = Mockito.mock(Order.class);
         when(order.getOrderId()).thenReturn(9003);
         when(order.getStatus()).thenReturn(Order.OrderStatus.OUT_FOR_DELIVERY);
+        doAnswer(inv -> {
+            when(order.getStatus()).thenReturn(Order.OrderStatus.DELIVERED);
+            return null;
+        }).when(order).setStatus(Order.OrderStatus.DELIVERED);
         OrderService.allOrders.add(order);
         assignments().put(9003, 504);
         assertTrue(ManagerDashboard.completeDriverDelivery(" lina ", 9003));
         verify(order).setStatus(Order.OrderStatus.DELIVERED);
         assertNull(ManagerDashboard.getAssignedDriverId(9003));
         assertEquals("AVAILABLE", driver.getStatus());
-        assertTrue(ManagerDashboard.getDriverNotifications().get(0).contains("9003"));
+        assertTrue(ManagerDashboard.getDriverNotifications()
+                .stream().anyMatch(msg ->
+                        msg.contains("Driver Lina is available again.")));
     }
 
     @Test

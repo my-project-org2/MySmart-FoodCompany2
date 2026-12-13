@@ -1,9 +1,8 @@
 package pk1.ServiceLayer;
 
-import javafx.collections.FXCollections;
+import pk1.PersistenceLayer.OrderRepository;
 import javafx.collections.ObservableList;
 import pk1.DomainLayer.*;
-import pk1.PresentationLayer.ManagerDashboard;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,8 +21,11 @@ public class OrderService {
     private PricingStrategy pricingStrategy =
             new NormalPricingStrategy();
 
+    private static final OrderRepository orderRepository =
+            new OrderRepository();
+
     public static ObservableList<Order> allOrders =
-            FXCollections.observableArrayList();
+            orderRepository.findAll();
 
     // ================= CONSTRUCTORS =================
 
@@ -141,9 +143,9 @@ public class OrderService {
                 )
         );
 
-        ManagerDashboard.registerOrderObserver(newOrder);
+        OrderEventLog.registerOrderObserver(newOrder);
 
-        allOrders.add(newOrder);
+        orderRepository.save(newOrder);
 
         return newOrder;
     }

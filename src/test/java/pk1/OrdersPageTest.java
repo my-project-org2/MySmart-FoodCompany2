@@ -230,7 +230,7 @@ public class OrdersPageTest {
 
             assertTrue(hasLabel("Test Burger"));
             assertTrue(hasLabel("1 ITEMS"));
-            assertTrue(hasLabel("$12.50"));
+            assertTrue(hasLabel("$14.00"));
 
             return null;
         });
@@ -248,7 +248,7 @@ public class OrdersPageTest {
 
             assertTrue(hasLabel("2 ITEMS"));
             assertTrue(hasLabel("$16.00"));
-            assertTrue(hasLabel("$18.50"));
+            assertTrue(hasLabel("$20.00"));
 
             return null;
         });
@@ -267,7 +267,7 @@ public class OrdersPageTest {
             assertTrue(hasLabel("2 ITEMS"));
             assertTrue(hasLabel("Test Coffee"));
             assertTrue(hasLabel("Test Cake"));
-            assertTrue(hasLabel("$14.50"));
+            assertTrue(hasLabel("$16.00"));
 
             return null;
         });
@@ -319,7 +319,7 @@ public class OrdersPageTest {
 
             assertTrue(hasLabel("2 ITEMS"));
             assertTrue(hasLabel("$12.00"));
-            assertTrue(hasLabel("$14.50"));
+            assertTrue(hasLabel("$16.00"));
 
             return null;
         });
@@ -338,7 +338,7 @@ public class OrdersPageTest {
             button("-").fire();
 
             assertTrue(hasLabel("1 ITEMS"));
-            assertTrue(hasLabel("$9.50"));
+            assertTrue(hasLabel("$11.00"));
 
             return null;
         });
