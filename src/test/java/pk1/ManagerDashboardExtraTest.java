@@ -8,6 +8,9 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 
 import org.junit.jupiter.api.*;
+import pk1.DomainLayer.Order;
+import pk1.PresentationLayer.ManagerDashboard;
+import pk1.ServiceLayer.OrderService;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -28,7 +31,7 @@ class ManagerDashboardExtraTest {
     private ArrayList<String> originalNotifications;
 
     private Map<Integer, Integer> originalAssignments;
-    private ArrayList<Order> originalOrders;
+    private ArrayList<pk1.DomainLayer.Order> originalOrders;
 
     @BeforeAll
     static void initJavaFX() throws Exception {
@@ -579,7 +582,7 @@ class ManagerDashboardExtraTest {
 
         ManagerDashboard.getManagedDrivers().add(driver);
 
-        Order order = new Order(
+        pk1.DomainLayer.Order order = new pk1.DomainLayer.Order(
                 9002, null, null, "Ramallah"
         );
 
@@ -594,7 +597,7 @@ class ManagerDashboardExtraTest {
         );
 
         assertEquals(
-                Order.OrderStatus.DELIVERED,
+                pk1.DomainLayer.Order.OrderStatus.DELIVERED,
                 order.getStatus()
         );
 
@@ -628,7 +631,7 @@ class ManagerDashboardExtraTest {
                 )
         );
 
-        Order order = new Order(
+        pk1.DomainLayer.Order order = new pk1.DomainLayer.Order(
                 9003, null, null, "Ramallah"
         );
 
@@ -643,7 +646,7 @@ class ManagerDashboardExtraTest {
         );
 
         assertEquals(
-                Order.OrderStatus.PENDING,
+                pk1.DomainLayer.Order.OrderStatus.PENDING,
                 order.getStatus()
         );
     }
@@ -660,17 +663,17 @@ class ManagerDashboardExtraTest {
                 )
         );
 
-        Order delivered = new Order(
+        pk1.DomainLayer.Order delivered = new pk1.DomainLayer.Order(
                 9004, null, null, "Ramallah"
         );
 
-        delivered.setStatus(Order.OrderStatus.DELIVERED);
+        delivered.setStatus(pk1.DomainLayer.Order.OrderStatus.DELIVERED);
 
-        Order cancelled = new Order(
+        pk1.DomainLayer.Order cancelled = new pk1.DomainLayer.Order(
                 9005, null, null, "Ramallah"
         );
 
-        cancelled.setStatus(Order.OrderStatus.CANCELLED);
+        cancelled.setStatus(pk1.DomainLayer.Order.OrderStatus.CANCELLED);
 
         OrderService.allOrders.addAll(delivered, cancelled);
 
@@ -702,11 +705,11 @@ class ManagerDashboardExtraTest {
 
         ManagerDashboard.getManagedDrivers().add(driver);
 
-        Order firstOrder = new Order(
+        pk1.DomainLayer.Order firstOrder = new pk1.DomainLayer.Order(
                 9006, null, null, "Ramallah"
         );
 
-        Order secondOrder = new Order(
+        pk1.DomainLayer.Order secondOrder = new Order(
                 9007, null, null, "Ramallah"
         );
 

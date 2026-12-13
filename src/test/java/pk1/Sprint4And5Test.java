@@ -1,6 +1,8 @@
 package pk1;
 
 import org.junit.jupiter.api.Test;
+import pk1.DomainLayer.*;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 public class Sprint4And5Test {

@@ -5,9 +5,9 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.stage.Stage;
 
 import org.junit.jupiter.api.*;
+import pk1.PresentationLayer.DashBoard;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -295,7 +295,7 @@ class DashBoardCoverageTest {
                         (Map<String, Object>) favoritesField.get(null);
 
                 Class<?> favoriteClass =
-                        Class.forName("pk1.DashBoard$FavoriteMeal");
+                        Class.forName("pk1.PresentationLayer.DashBoard$FavoriteMeal");
 
                 Constructor<?> constructor =
                         favoriteClass.getDeclaredConstructor(

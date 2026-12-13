@@ -86,7 +86,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>pk1.LoginFrame</mainClass>
+                    <mainClass>pk1.PresentationLayer.LoginFrame</mainClass>
                 </configuration>
             </plugin>
 

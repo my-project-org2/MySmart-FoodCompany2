@@ -14,6 +14,7 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 
 import org.junit.jupiter.api.*;
+import pk1.PresentationLayer.LoginFrame;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;

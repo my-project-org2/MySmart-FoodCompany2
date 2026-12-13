@@ -1,6 +1,11 @@
 package pk1;
 
 import org.junit.jupiter.api.Test;
+import pk1.DomainLayer.Customer;
+import pk1.DomainLayer.MenuItem;
+import pk1.DomainLayer.Restaurant;
+import pk1.ServiceLayer.AuthService;
+
 import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.*;
 
