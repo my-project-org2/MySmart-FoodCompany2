@@ -46,12 +46,12 @@ jobs:
             target/site/jacoco/
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@v6
-        with:
-          args: >
-            -Dsonar.organization=my-project-org2
-            -Dsonar.projectKey=my-project-org2_MySmart-FoodCompany2
-            -Dsonar.exclusions=.github/**
+        run: |
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization=my-project-org2 \
+            -Dsonar.projectKey=my-project-org2_MySmart-FoodCompany2 \
+            -Dsonar.exclusions=.github/** \
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
