@@ -50,7 +50,7 @@ public class ManagerDashboard {
     private static final String RED = "#b64b47";
 
     // Compatibility with existing customer classes
-    public static boolean isRestaurantOpen = true;
+    public static boolean isRestaurantCurrentlyOpen = true;
 
     public static final Map<String, Boolean> restaurantStatuses =
             new LinkedHashMap<>();
@@ -77,7 +77,7 @@ public class ManagerDashboard {
             restaurantStatuses.put(restaurantName, open);
         }
 
-        isRestaurantOpen = restaurantStatuses.values()
+        isRestaurantCurrentlyOpen = restaurantStatuses.values()
                 .stream()
                 .anyMatch(Boolean::booleanValue);
     }

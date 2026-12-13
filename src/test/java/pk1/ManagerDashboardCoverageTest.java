@@ -35,7 +35,7 @@ class ManagerDashboardCoverageTest {
         savedDrivers = new ArrayList<>(ManagerDashboard.getManagedDrivers());
         savedNotifications = new ArrayList<>(ManagerDashboard.getDriverNotifications());
         savedAssignments = new LinkedHashMap<>(assignments());
-        savedOpen = ManagerDashboard.isRestaurantOpen;
+        savedOpen = ManagerDashboard.isRestaurantCurrentlyOpen;
         ManagerDashboard.customMenuItems.clear();
         ManagerDashboard.getManagedDrivers().clear();
         ManagerDashboard.getDriverNotifications().clear();
@@ -51,7 +51,7 @@ class ManagerDashboardCoverageTest {
         ManagerDashboard.getDriverNotifications().setAll(savedNotifications);
         assignments().clear();
         assignments().putAll(savedAssignments);
-        ManagerDashboard.isRestaurantOpen = savedOpen;
+        ManagerDashboard.isRestaurantCurrentlyOpen = savedOpen;
     }
 
     @Test
@@ -70,9 +70,9 @@ class ManagerDashboardCoverageTest {
         for (String name : new ArrayList<>(ManagerDashboard.restaurantStatuses.keySet())) {
             ManagerDashboard.setRestaurantOpen(name, false);
         }
-        assertFalse(ManagerDashboard.isRestaurantOpen);
+        assertFalse(ManagerDashboard.isRestaurantCurrentlyOpen);
         ManagerDashboard.setRestaurantOpen("Pizza Land", true);
-        assertTrue(ManagerDashboard.isRestaurantOpen);
+        assertTrue(ManagerDashboard.isRestaurantCurrentlyOpen);
     }
 
     @Test

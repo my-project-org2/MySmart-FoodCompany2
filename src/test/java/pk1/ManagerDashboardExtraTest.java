@@ -83,7 +83,7 @@ class ManagerDashboardExtraTest {
         ManagerDashboard.restaurantStatuses.clear();
         ManagerDashboard.restaurantStatuses.putAll(originalStatuses);
 
-        ManagerDashboard.isRestaurantOpen =
+        ManagerDashboard.isRestaurantCurrentlyOpen =
                 originalStatuses.values().stream()
                         .anyMatch(Boolean::booleanValue);
 
@@ -207,7 +207,7 @@ class ManagerDashboardExtraTest {
             ManagerDashboard.setRestaurantOpen(restaurant, false);
         }
 
-        assertFalse(ManagerDashboard.isRestaurantOpen);
+        assertFalse(ManagerDashboard.isRestaurantCurrentlyOpen);
     }
 
     // --------------------------------------------------

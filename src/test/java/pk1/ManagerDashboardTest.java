@@ -39,7 +39,7 @@ public class ManagerDashboardTest {
                 ManagerDashboard.getDriverNotifications()
         );
 
-        originalOpen = ManagerDashboard.isRestaurantOpen;
+        originalOpen = ManagerDashboard.isRestaurantCurrentlyOpen;
 
         ManagerDashboard.customMenuItems.clear();
         ManagerDashboard.getManagedDrivers().clear();
@@ -56,7 +56,7 @@ public class ManagerDashboardTest {
         ManagerDashboard.getDriverNotifications()
                 .setAll(originalNotifications);
 
-        ManagerDashboard.isRestaurantOpen = originalOpen;
+        ManagerDashboard.isRestaurantCurrentlyOpen = originalOpen;
     }
 
     @Test
@@ -124,7 +124,7 @@ public class ManagerDashboardTest {
             );
         }
 
-        assertFalse(ManagerDashboard.isRestaurantOpen);
+        assertFalse(ManagerDashboard.isRestaurantCurrentlyOpen);
     }
 
     @Test
@@ -141,7 +141,7 @@ public class ManagerDashboardTest {
                 "Pizza Land", true
         );
 
-        assertTrue(ManagerDashboard.isRestaurantOpen);
+        assertTrue(ManagerDashboard.isRestaurantCurrentlyOpen);
     }
 
     @Test

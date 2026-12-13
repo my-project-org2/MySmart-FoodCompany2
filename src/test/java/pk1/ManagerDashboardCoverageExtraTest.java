@@ -39,7 +39,7 @@ class ManagerDashboardCoverageExtraTest {
     @BeforeEach
     void saveState() throws Exception {
         savedRestaurants = new LinkedHashMap<>(ManagerDashboard.restaurantStatuses);
-        savedOpen = ManagerDashboard.isRestaurantOpen;
+        savedOpen = ManagerDashboard.isRestaurantCurrentlyOpen;
         savedMeals = new ArrayList<>(ManagerDashboard.customMenuItems);
         savedDrivers = new ArrayList<>(ManagerDashboard.getManagedDrivers());
         savedNotifications = new ArrayList<>(ManagerDashboard.getDriverNotifications());
@@ -54,7 +54,7 @@ class ManagerDashboardCoverageExtraTest {
     void restoreState() throws Exception {
         ManagerDashboard.restaurantStatuses.clear();
         ManagerDashboard.restaurantStatuses.putAll(savedRestaurants);
-        ManagerDashboard.isRestaurantOpen = savedOpen;
+        ManagerDashboard.isRestaurantCurrentlyOpen = savedOpen;
         ManagerDashboard.customMenuItems.setAll(savedMeals);
         ManagerDashboard.getManagedDrivers().setAll(savedDrivers);
         ManagerDashboard.getDriverNotifications().setAll(savedNotifications);
@@ -83,9 +83,9 @@ class ManagerDashboardCoverageExtraTest {
         for (String name : new ArrayList<>(ManagerDashboard.restaurantStatuses.keySet())) {
             ManagerDashboard.setRestaurantOpen(name, false);
         }
-        assertFalse(ManagerDashboard.isRestaurantOpen);
+        assertFalse(ManagerDashboard.isRestaurantCurrentlyOpen);
         ManagerDashboard.setRestaurantOpen("Pizza Land", true);
-        assertTrue(ManagerDashboard.isRestaurantOpen);
+        assertTrue(ManagerDashboard.isRestaurantCurrentlyOpen);
     }
 
     @Test

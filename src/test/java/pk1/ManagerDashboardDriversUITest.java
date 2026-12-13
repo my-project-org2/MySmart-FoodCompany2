@@ -268,14 +268,11 @@ class ManagerDashboardDriversUITest {
                         .addAll(oldNotifications);
 
                 if (oldNextId != -1) {
-                    try {
-                        setNextDriverId(oldNextId);
-                    } catch (Exception ex) {
-                        throw new RuntimeException(ex);
-                    }
+                    restoreNextDriverId(oldNextId);
                 }
             }
         });
+
     }
 
     private static void fireAndDismiss(Button button) {
@@ -338,6 +335,15 @@ class ManagerDashboardDriversUITest {
             throw new AssertionError(
                     "JavaFX test failed",
                     error.get()
+            );
+        }
+    }
+    private static void restoreNextDriverId(int value) {
+        try {
+            setNextDriverId(value);
+        } catch (Exception ex) {
+            throw new AssertionError(
+                    "Failed to restore next driver ID", ex
             );
         }
     }

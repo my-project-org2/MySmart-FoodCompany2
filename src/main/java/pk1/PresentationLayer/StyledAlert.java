@@ -13,8 +13,27 @@ public final class StyledAlert {
 
     public static void show(String title, String message) {
         String key = title.toLowerCase(Locale.ROOT);
-        boolean success = key.matches("success|saved|assigned|released|.*successfully.*");
-        boolean warning = !success && key.matches(".*(invalid|required|ineligible|busy|failed|missing|no available|no assignment|select driver|assigned driver|manual selection|error).*" );
+
+        boolean success = key.equals("success")
+                || key.equals("saved")
+                || key.equals("assigned")
+                || key.equals("released")
+                || key.contains("successfully");
+
+        boolean warning = !success && (
+                key.contains("invalid")
+                        || key.contains("required")
+                        || key.contains("ineligible")
+                        || key.contains("busy")
+                        || key.contains("failed")
+                        || key.contains("missing")
+                        || key.contains("no available")
+                        || key.contains("no assignment")
+                        || key.contains("select driver")
+                        || key.contains("assigned driver")
+                        || key.contains("manual selection")
+                        || key.contains("error")
+        );
         Alert alert = new Alert(warning ? Alert.AlertType.WARNING : Alert.AlertType.INFORMATION);
         alert.setTitle(title);
         alert.setContentText(message);

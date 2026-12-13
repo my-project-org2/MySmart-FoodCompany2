@@ -2041,7 +2041,7 @@ public class DashBoard {
             // Compatibility fallback for cards without
             // a specific restaurant association.
             if (owningRestaurant == null &&
-                    !ManagerDashboard.isRestaurantOpen) {
+                    !ManagerDashboard.isRestaurantCurrentlyOpen) {
 
                 showAlert(
                         "Restaurant Closed",

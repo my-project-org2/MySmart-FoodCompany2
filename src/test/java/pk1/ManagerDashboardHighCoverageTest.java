@@ -44,7 +44,7 @@ class ManagerDashboardHighCoverageTest {
         ManagerDashboard.restaurantStatuses.clear();
         ManagerDashboard.restaurantStatuses.putAll(originalStatuses);
 
-        ManagerDashboard.isRestaurantOpen =
+        ManagerDashboard.isRestaurantCurrentlyOpen =
                 originalStatuses.values().stream()
                         .anyMatch(Boolean.TRUE::equals);
 
@@ -283,13 +283,13 @@ class ManagerDashboardHighCoverageTest {
             );
         }
 
-        assertFalse(ManagerDashboard.isRestaurantOpen);
+        assertFalse(ManagerDashboard.isRestaurantCurrentlyOpen);
 
         ManagerDashboard.setRestaurantOpen(
                 "Green Bowl", true
         );
 
-        assertTrue(ManagerDashboard.isRestaurantOpen);
+        assertTrue(ManagerDashboard.isRestaurantCurrentlyOpen);
         assertTrue(
                 ManagerDashboard.isRestaurantOpen("Green Bowl")
         );

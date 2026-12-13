@@ -27,7 +27,7 @@ class ManagerDashboardExtraCoverageTest {
     void tearDown() throws Exception {
         ManagerDashboard.restaurantStatuses.clear();
         ManagerDashboard.restaurantStatuses.putAll(originalStatuses);
-        ManagerDashboard.isRestaurantOpen = originalStatuses.values().stream().anyMatch(Boolean.TRUE::equals);
+        ManagerDashboard.isRestaurantCurrentlyOpen = originalStatuses.values().stream().anyMatch(Boolean.TRUE::equals);
         ManagerDashboard.customMenuItems.clear();
         ManagerDashboard.getManagedDrivers().clear();
         ManagerDashboard.getDriverNotifications().clear();
@@ -62,9 +62,9 @@ class ManagerDashboardExtraCoverageTest {
         for (String name : ManagerDashboard.restaurantStatuses.keySet()) {
             ManagerDashboard.setRestaurantOpen(name, false);
         }
-        assertFalse(ManagerDashboard.isRestaurantOpen);
+        assertFalse(ManagerDashboard.isRestaurantCurrentlyOpen);
         ManagerDashboard.setRestaurantOpen("Pizza Land", true);
-        assertTrue(ManagerDashboard.isRestaurantOpen);
+        assertTrue(ManagerDashboard.isRestaurantCurrentlyOpen);
     }
 
     @Test
