@@ -16,6 +16,7 @@ public class AuthService {
     private static final Map<String, String> passwords = new HashMap<>();
     private static final Map<String, String> displayNames = new HashMap<>();
     private static final AccountRepository repository = new AccountRepository();
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static Properties data;
     private static int nextId = 100;
     private static Driver currentLoggedInDriver;
@@ -56,9 +57,50 @@ public class AuthService {
 
     public static boolean isValidIdentifier(String type, String identifier) {
         String id = normalize(type, identifier);
-        if ("Delivery Driver".equals(type)) return id.matches("\\+?[0-9][0-9 -]{5,18}[0-9]") && id.replaceAll("\\D", "").length() >= 7;
-        return ("Customer".equals(type) || "Manager".equals(type)) && id.matches("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+");
+        if (id.isEmpty() || id.length() > 254) return false;
+
+        if ("Delivery Driver".equals(type)) {
+            int digits = 0;
+            for (int i = 0; i < id.length(); i++) {
+                char ch = id.charAt(i);
+                if (Character.isDigit(ch)) {
+                    digits++;
+                } else if (!(ch == ' ' || ch == '-' || (ch == '+' && i == 0))) {
+                    return false;
+                }
+            }
+            char first = id.charAt(0);
+            char last = id.charAt(id.length() - 1);
+            return (Character.isDigit(first) || first == '+')
+                    && Character.isDigit(last)
+                    && id.length() >= 7
+                    && id.length() <= 20
+                    && digits >= 7;
+        }
+
+        if (!("Customer".equals(type) || "Manager".equals(type))) {
+            return false;
+        }
+
+        int atIndex = id.indexOf('@');
+        if (atIndex <= 0 || atIndex != id.lastIndexOf('@') || atIndex == id.length() - 1) {
+            return false;
+        }
+
+        String localPart = id.substring(0, atIndex);
+        String domainPart = id.substring(atIndex + 1);
+        if (localPart.chars().anyMatch(Character::isWhitespace)
+                || domainPart.chars().anyMatch(Character::isWhitespace)
+                || domainPart.startsWith(".")
+                || domainPart.endsWith(".")
+                || domainPart.contains("..")) {
+            return false;
+        }
+
+        int dotAfterAt = domainPart.indexOf('.');
+        return dotAfterAt > 0 && dotAfterAt < domainPart.length() - 1;
     }
+
     public static synchronized boolean accountExists(String type, String identifier) {
         load(); return passwords.containsKey(key(type, identifier));
     }
@@ -69,7 +111,8 @@ public class AuthService {
         finally { spec.clearPassword(); }
     }
     private static String hash(String password) {
-        byte[] salt = new byte[16]; new SecureRandom().nextBytes(salt);
+        byte[] salt = new byte[16];
+        SECURE_RANDOM.nextBytes(salt);
         return Base64.getEncoder().encodeToString(salt) + ":" + Base64.getEncoder().encodeToString(derive(password, salt));
     }
     private static boolean matches(String password, String encoded) {
