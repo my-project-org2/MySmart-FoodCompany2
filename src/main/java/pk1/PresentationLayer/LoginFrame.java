@@ -274,7 +274,7 @@ public class LoginFrame extends Application {
 
                 stage.show();
 
-                ex.printStackTrace();
+                // Handled via user-facing navigation message below.
 
                 showMessage(
                         "Navigation Error",
@@ -418,7 +418,7 @@ public class LoginFrame extends Application {
         PasswordField confirmPasswordField = new PasswordField();
         confirmPasswordField.setPromptText("Confirm Password");
         confirmPasswordField.setPrefHeight(42);
-        confirmPasswordField.setStyle(fieldStyle());
+        passwordField.setStyle(fieldStyle());
 
         CheckBox agreeTerms = new CheckBox();
         agreeTerms.setStyle(
@@ -1100,7 +1100,7 @@ public class LoginFrame extends Application {
                         "-fx-text-fill: " + CREAM + ";" +
                         "-fx-font-family: 'Serif';" +
                         "-fx-font-size: 14px;" +
-                        "-fx-background-radius: 20;" +
+                        "-fx-background-radius: 20px;" +
                         "-fx-cursor: hand;"
         );
 

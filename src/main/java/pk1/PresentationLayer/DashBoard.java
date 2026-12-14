@@ -502,7 +502,10 @@ public class DashBoard {
 
             } catch (Exception ex) {
 
-                ex.printStackTrace();
+                showAlert(
+                        "Error",
+                        "Unable to open the login screen."
+                );
             }
         });
 

@@ -1,4 +1,3 @@
-
 package pk1;
 
 import javafx.application.Platform;
@@ -26,6 +25,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -45,8 +45,6 @@ public class ProfilePageTest {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
         }
-
-
     }
 
     @BeforeEach
@@ -180,29 +178,35 @@ public class ProfilePageTest {
         ));
     }
 
-    private void closeDialogWhenShown(
+    private AtomicBoolean closeDialogWhenShown(
             String expectedTitle
     ) {
+        AtomicBoolean opened = new AtomicBoolean(false);
         Platform.runLater(() -> {
             for (Window window : Window.getWindows()) {
                 if (window instanceof Stage dialogStage
                         && expectedTitle.equals(
                         dialogStage.getTitle()
                 )) {
-
+                    opened.set(true);
                     dialogStage.close();
                     return;
                 }
             }
         });
+        return opened;
     }
 
-    private void openAndCloseDialog(
+    private boolean openAndCloseDialog(
             String setting,
             String dialogTitle
-    ) {
-        closeDialogWhenShown(dialogTitle);
+    ) throws Exception {
+        AtomicBoolean opened = closeDialogWhenShown(dialogTitle);
         clickSetting(setting);
+        for (int i = 0; i < 5 && !opened.get(); i++) {
+            fx(() -> null);
+        }
+        return opened.get();
     }
 
     @Test
@@ -380,65 +384,50 @@ public class ProfilePageTest {
     void editProfileDialogShouldOpen()
             throws Exception {
 
-        fx(() -> {
-            openAndCloseDialog(
-                    "Edit Profile",
-                    "Edit Profile"
-            );
-            return null;
-        });
+        assertTrue(openAndCloseDialog(
+                "Edit Profile",
+                "Edit Profile"
+        ));
     }
 
     @Test
     void changePasswordDialogShouldOpen()
             throws Exception {
 
-        fx(() -> {
-            openAndCloseDialog(
-                    "Change Password",
-                    "Change Password"
-            );
-            return null;
-        });
+        assertTrue(openAndCloseDialog(
+                "Change Password",
+                "Change Password"
+        ));
     }
 
     @Test
     void deliveryAddressesDialogShouldOpen()
             throws Exception {
 
-        fx(() -> {
-            openAndCloseDialog(
-                    "Delivery Addresses",
-                    "Delivery Addresses"
-            );
-            return null;
-        });
+        assertTrue(openAndCloseDialog(
+                "Delivery Addresses",
+                "Delivery Addresses"
+        ));
     }
 
     @Test
     void paymentMethodsDialogShouldOpen()
             throws Exception {
 
-        fx(() -> {
-            openAndCloseDialog(
-                    "Payment Methods",
-                    "Payment Methods"
-            );
-            return null;
-        });
+        assertTrue(openAndCloseDialog(
+                "Payment Methods",
+                "Payment Methods"
+        ));
     }
 
     @Test
     void notificationsDialogShouldOpen()
             throws Exception {
 
-        fx(() -> {
-            openAndCloseDialog(
-                    "Notifications",
-                    "Notification Settings"
-            );
-            return null;
-        });
+        assertTrue(openAndCloseDialog(
+                "Notifications",
+                "Notification Settings"
+        ));
     }
 
     @Test

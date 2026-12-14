@@ -1300,9 +1300,7 @@ public class ManagerDashboard {
                 fallbackIcon
         );
 
-        System.out.println(
-                "Restaurant image not found: " + imagePath
-        );
+        fallbackIcon.setAccessibleText("Missing image: " + imagePath);
 
         return imageContainer;
     }

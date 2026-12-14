@@ -1,4 +1,3 @@
-
 package pk1.PresentationLayer;
 
 import javafx.geometry.Insets;
@@ -663,7 +662,10 @@ public class ProfilePage {
                     try {
                         new LoginFrame().start(stage);
                     } catch (Exception ex) {
-                        ex.printStackTrace();
+                        showMessage(
+                                "Error",
+                                "Unable to return to the login screen."
+                        );
                     }
                 }
             });
