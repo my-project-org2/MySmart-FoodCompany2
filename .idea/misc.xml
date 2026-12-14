@@ -3,6 +3,7 @@
   <component name="ExternalStorageConfigurationManager" enabled="true" />
   <component name="JavadocGenerationManager">
     <option name="OUTPUT_DIRECTORY" value="$USER_HOME$/OneDrive/Desktop" />
+    <option name="OPTION_SCOPE" value="public" />
   </component>
   <component name="MavenProjectsManager">
     <option name="originalFiles">

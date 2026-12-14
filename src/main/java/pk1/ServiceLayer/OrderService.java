@@ -1,3 +1,4 @@
+
 package pk1.ServiceLayer;
 
 import pk1.PersistenceLayer.OrderRepository;
@@ -8,35 +9,88 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Service responsible for managing food orders,
- * pricing, delivery costs, and notifications.
+ * Service class responsible for managing food orders.
+ * It handles order creation, item management, order confirmation,
+ * cancellation, pricing strategies, delivery fees, and notifications.
+ *
+ * This class acts as an intermediary between the domain layer
+ * and the persistence layer.
+ *
+ * @author Project Team
+ * @version 1.0
  */
 public class OrderService {
 
+    /**
+     * Minimum required order value for confirming an order.
+     */
     private static final double MIN_ORDER_VALUE = 20.0;
 
+    /**
+     * Service responsible for managing delivery operations
+     * and assigning drivers to orders.
+     */
     private final DeliveryService deliveryService;
+
+    /**
+     * Service responsible for sending notifications
+     * when order-related events occur.
+     */
     private final NotificationService notificationService;
 
+    /**
+     * Current pricing strategy used to calculate delivery
+     * costs and final order prices.
+     *
+     * The default strategy is NormalPricingStrategy.
+     */
     private PricingStrategy pricingStrategy =
             new NormalPricingStrategy();
 
+    /**
+     * Repository responsible for saving and retrieving orders.
+     */
     private static final OrderRepository orderRepository =
             new OrderRepository();
 
+    /**
+     * Observable list containing all orders retrieved
+     * from the order repository.
+     */
     public static ObservableList<Order> allOrders =
             orderRepository.findAll();
 
     // ================= CONSTRUCTORS =================
 
+    /**
+     * Creates an OrderService with no delivery service
+     * and initializes a default notification service.
+     */
     public OrderService() {
         this(null, new NotificationService());
     }
 
+    /**
+     * Creates an OrderService with the specified delivery service
+     * and initializes a default notification service.
+     *
+     * @param deliveryService service used to manage deliveries;
+     *                        may be null if delivery management is not required
+     */
     public OrderService(DeliveryService deliveryService) {
         this(deliveryService, new NotificationService());
     }
 
+    /**
+     * Creates an OrderService with the specified delivery
+     * and notification services.
+     *
+     * @param deliveryService service used to manage deliveries;
+     *                        may be null
+     * @param notificationService service used to send notifications;
+     *                            must not be null
+     * @throws IllegalArgumentException if notificationService is null
+     */
     public OrderService(
             DeliveryService deliveryService,
             NotificationService notificationService) {
@@ -53,6 +107,19 @@ public class OrderService {
 
     // ================= ORDER CREATION =================
 
+    /**
+     * Creates a standard food order for the specified customer
+     * and restaurant.
+     *
+     * @param orderId unique identifier of the order
+     * @param customer customer placing the order
+     * @param restaurant restaurant receiving the order
+     * @param deliveryAddress address where the order should be delivered
+     * @return the newly created standard order
+     * @throws IllegalArgumentException if the restaurant is closed,
+     *                                  the delivery address is invalid,
+     *                                  or the order type is invalid
+     */
     public Order placeOrder(
             int orderId,
             Customer customer,
@@ -69,6 +136,26 @@ public class OrderService {
         );
     }
 
+    /**
+     * Creates a new order according to the specified order type.
+     *
+     * Supported order types are Standard, Express, and Scheduled.
+     * The method validates the restaurant and delivery address,
+     * attaches notification observers, and saves the order
+     * in the repository.
+     *
+     * @param orderId unique identifier of the order
+     * @param customer customer placing the order
+     * @param restaurant restaurant receiving the order
+     * @param deliveryAddress address where the order should be delivered
+     * @param orderType type of order (Standard, Express, or Scheduled)
+     * @param scheduledTime date and time for scheduled orders;
+     *                     may be null for other order types
+     * @return the newly created order
+     * @throws IllegalArgumentException if the restaurant is null or closed,
+     *                                  the address is invalid,
+     *                                  the order type is null or invalid
+     */
     public Order placeOrder(
             int orderId,
             Customer customer,
@@ -152,6 +239,19 @@ public class OrderService {
 
     // ================= ADD ORDER ITEMS =================
 
+    /**
+     * Adds a menu item to an existing order.
+     *
+     * The method checks that the order and item are valid,
+     * the quantity is positive, and the menu item is available.
+     *
+     * @param order order to which the item will be added
+     * @param item menu item to add
+     * @param quantity number of units to add
+     * @throws IllegalArgumentException if the order or item is null,
+     *                                  quantity is invalid,
+     *                                  or the item is unavailable
+     */
     public void addItemToOrder(
             Order order,
             MenuItem item,
@@ -181,6 +281,19 @@ public class OrderService {
 
     // ================= CONFIRM ORDER =================
 
+    /**
+     * Confirms a pending order after validating its contents
+     * and checking that its total value meets the minimum requirement.
+     *
+     * If a delivery service is available, the method also attempts
+     * to assign an available driver to the order.
+     *
+     * @param order order to confirm
+     * @param availableDrivers list of drivers available for delivery
+     * @throws IllegalArgumentException if the order is null,
+     *                                  empty, or below the minimum value
+     * @throws IllegalStateException if the order is not pending
+     */
     public void confirmOrder(
             Order order,
             List<Driver> availableDrivers) {
@@ -225,10 +338,14 @@ public class OrderService {
     // ================= CANCEL ORDER =================
 
     /**
-     * Cancels an order only when its status is PENDING.
+     * Cancels an order only when its current status is PENDING.
+     *
+     * The order status is changed to CANCELLED if the operation
+     * is successful.
      *
      * @param order order to cancel
-     * @return true if cancelled successfully
+     * @return true if the order was successfully cancelled;
+     *         false if the order is null or cannot be cancelled
      */
     public boolean cancelOrder(Order order) {
 
@@ -247,6 +364,12 @@ public class OrderService {
 
     // ================= PRICING STRATEGY =================
 
+    /**
+     * Sets the pricing strategy used by this service.
+     *
+     * @param pricingStrategy pricing strategy to apply
+     * @throws IllegalArgumentException if the pricing strategy is null
+     */
     public void setPricingStrategy(
             PricingStrategy pricingStrategy) {
 
@@ -259,10 +382,25 @@ public class OrderService {
         this.pricingStrategy = pricingStrategy;
     }
 
+    /**
+     * Returns the currently selected pricing strategy.
+     *
+     * @return current pricing strategy
+     */
     public PricingStrategy getPricingStrategy() {
         return pricingStrategy;
     }
 
+    /**
+     * Selects a pricing strategy based on the provided name.
+     *
+     * Supported strategies are Normal, Peak Hour, Express,
+     * and Promotional.
+     *
+     * @param pricingType name of the pricing strategy
+     * @throws IllegalArgumentException if pricingType is null
+     *                                  or does not match a supported strategy
+     */
     public void selectPricingStrategy(String pricingType) {
 
         if (pricingType == null) {
@@ -304,6 +442,11 @@ public class OrderService {
         }
     }
 
+    /**
+     * Returns the name of the currently active pricing strategy.
+     *
+     * @return name of the active pricing strategy
+     */
     public String getPricingType() {
 
         if (pricingStrategy instanceof PeakHourPricingStrategy) {
@@ -327,6 +470,14 @@ public class OrderService {
 
     // ================= DELIVERY COST =================
 
+    /**
+     * Calculates the delivery fee using the currently selected
+     * pricing strategy.
+     *
+     * @param subtotal total price of the order items
+     * @param deliveryDistance delivery distance
+     * @return calculated delivery cost
+     */
     public double calculateDeliveryFee(
             double subtotal,
             double deliveryDistance) {
@@ -339,6 +490,19 @@ public class OrderService {
 
     // ================= PRICE PREVIEW =================
 
+    /**
+     * Calculates the final price of an order using the specified
+     * subtotal and delivery distance.
+     *
+     * This method validates the input values before performing
+     * the price calculation.
+     *
+     * @param subtotal total price of the order items
+     * @param deliveryDistance distance required for delivery
+     * @return calculated final order price
+     * @throws IllegalArgumentException if subtotal or deliveryDistance
+     *                                  is negative, infinite, or NaN
+     */
     public double calculateFinalPrice(
             double subtotal,
             double deliveryDistance) {
@@ -364,6 +528,19 @@ public class OrderService {
 
     // ================= FINAL ORDER PRICE =================
 
+    /**
+     * Calculates the final price of an existing order.
+     *
+     * The calculation includes the order subtotal, delivery fee,
+     * pricing adjustments, and any additional delivery fee.
+     * The method also updates the order with its delivery distance,
+     * delivery fee, pricing adjustment, and pricing type.
+     *
+     * @param order order whose final price should be calculated
+     * @param deliveryDistance distance required for delivery
+     * @return final price of the order
+     * @throws IllegalArgumentException if the order is null
+     */
     public double calculateFinalPrice(
             Order order,
             double deliveryDistance) {
@@ -389,6 +566,7 @@ public class OrderService {
         );
 
         double additionalFee = order.getAdditionalDeliveryFee();
+
         if (additionalFee > 0
                 && !(pricingStrategy instanceof ExpressPricingStrategy)) {
             finalPrice += additionalFee;
