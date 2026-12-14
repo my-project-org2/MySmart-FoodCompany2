@@ -23,6 +23,7 @@ import pk1.PresentationLayer.ProfilePage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -39,7 +40,7 @@ public class ProfilePageTest {
     private String oldEmail;
 
     @BeforeAll
-    static void initializeJavaFX() throws Exception {
+    static void initializeJavaFX() {
         Platform.setImplicitExit(false);
         try {
             Platform.startup(() -> {});
@@ -163,49 +164,62 @@ public class ProfilePageTest {
                 );
     }
 
-    private void clickSetting(String title) {
-        HBox row = settingRow(title);
+    private void clickSetting(String title) throws Exception {
+        fx(() -> {
+            HBox row = settingRow(title);
 
-        Event.fireEvent(row, new MouseEvent(
-                MouseEvent.MOUSE_CLICKED,
-                0, 0, 0, 0,
-                MouseButton.PRIMARY,
-                1,
-                false, false, false, false,
-                true, false, false,
-                true, false, false,
-                null
-        ));
-    }
-
-    private AtomicBoolean closeDialogWhenShown(
-            String expectedTitle
-    ) {
-        AtomicBoolean opened = new AtomicBoolean(false);
-        Platform.runLater(() -> {
-            for (Window window : Window.getWindows()) {
-                if (window instanceof Stage dialogStage
-                        && expectedTitle.equals(
-                        dialogStage.getTitle()
-                )) {
-                    opened.set(true);
-                    dialogStage.close();
-                    return;
-                }
-            }
+            Event.fireEvent(row, new MouseEvent(
+                    MouseEvent.MOUSE_CLICKED,
+                    0, 0, 0, 0,
+                    MouseButton.PRIMARY,
+                    1,
+                    false, false, false, false,
+                    true, false, false,
+                    true, false, false,
+                    null
+            ));
+            return null;
         });
-        return opened;
     }
 
     private boolean openAndCloseDialog(
             String setting,
             String dialogTitle
     ) throws Exception {
-        AtomicBoolean opened = closeDialogWhenShown(dialogTitle);
-        clickSetting(setting);
-        for (int i = 0; i < 5 && !opened.get(); i++) {
-            fx(() -> null);
-        }
+        AtomicBoolean opened = new AtomicBoolean(false);
+        CountDownLatch latch = new CountDownLatch(1);
+
+        fx(() -> {
+            HBox row = settingRow(setting);
+
+            Platform.runLater(() -> {
+                for (Window window : new ArrayList<>(Window.getWindows())) {
+                    if (window instanceof Stage dialogStage
+                            && dialogStage != stage
+                            && dialogTitle.equals(dialogStage.getTitle())) {
+                        opened.set(true);
+                        dialogStage.close();
+                        latch.countDown();
+                        return;
+                    }
+                }
+                latch.countDown();
+            });
+
+            Event.fireEvent(row, new MouseEvent(
+                    MouseEvent.MOUSE_CLICKED,
+                    0, 0, 0, 0,
+                    MouseButton.PRIMARY,
+                    1,
+                    false, false, false, false,
+                    true, false, false,
+                    true, false, false,
+                    null
+            ));
+            return null;
+        });
+
+        latch.await(5, TimeUnit.SECONDS);
         return opened.get();
     }
 

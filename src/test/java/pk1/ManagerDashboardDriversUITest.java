@@ -1,4 +1,3 @@
-
 package pk1;
 
 import javafx.application.Platform;
@@ -284,7 +283,7 @@ class ManagerDashboardDriversUITest {
     }
 
     private static void closeShowingWindows() {
-        for (Window window : Window.getWindows()) {
+        for (Window window : new ArrayList<>(Window.getWindows())) {
             if (window.isShowing()) {
                 window.hide();
             }
@@ -338,6 +337,7 @@ class ManagerDashboardDriversUITest {
             );
         }
     }
+
     private static void restoreNextDriverId(int value) {
         try {
             setNextDriverId(value);
