@@ -13,53 +13,110 @@ public class Order implements OrderSubject {
 
     // ================= ORDER STATUS =================
 
+    /**
+     * Represents the stages of the order lifecycle.
+     */
     public enum OrderStatus {
+        /** Awaiting confirmation. */
         PENDING,
+        /** Confirmed for processing. */
         CONFIRMED,
+        /** Being prepared. */
         PREPARING,
+        /** Ready for delivery. */
         READY,
+        /** On the way to the customer. */
         OUT_FOR_DELIVERY,
+        /** Successfully delivered. */
         DELIVERED,
+        /** Cancelled before confirmation. */
         CANCELLED
     }
 
     // ================= PAYMENT STATUS =================
 
+    /**
+     * Represents the payment state of an order.
+     */
     public enum PaymentStatus {
+        /** Awaiting payment. */
         PENDING,
+        /** Payment completed. */
         PAID,
+        /** Payment failed. */
         FAILED
     }
 
     // ================= FIELDS =================
 
+    /**
+     * The identifier of this order.
+     */
     private final int orderId;
+    /**
+     * The customer who placed the order.
+     */
     private final Customer customer;
+    /**
+     * The restaurant responsible for preparing the order.
+     */
     private final Restaurant restaurant;
 
+    /**
+     * The items included in this order.
+     */
     private final List<OrderItem> items;
 
+    /**
+     * The current lifecycle status.
+     */
     private OrderStatus status;
+    /**
+     * The current payment status.
+     */
     private PaymentStatus paymentStatus;
 
+    /**
+     * The trimmed destination address.
+     */
     private final String deliveryAddress;
 
     // Delivery pricing
+    /**
+     * The delivery distance used for pricing.
+     */
     private double deliveryDistance;
+    /**
+     * The delivery charge.
+     */
     private double deliveryFee;
 
     // Dynamic pricing
+    /**
+     * The signed adjustment applied to the subtotal.
+     */
     private double pricingAdjustment;
+    /**
+     * The selected pricing type, initially Normal.
+     */
     private String pricingType = "Normal";
 
     // Observer Pattern
+    /**
+     * The registered observers notified of status changes.
+     */
     private final List<OrderObserver> observers =
             new ArrayList<>();
 
     // ================= CONSTRUCTOR =================
 
     /**
-     * Creates a new order with PENDING status.
+     * Creates an empty order with pending order and payment statuses.
+     * @param orderId the order identifier
+     * @param customer the customer placing the order
+     * @param restaurant the restaurant preparing the order
+     * @param deliveryAddress the destination address
+     * @throws IllegalArgumentException if the customer or restaurant is null, or the address is null or blank
      */
     public Order(int orderId,
                  Customer customer,
@@ -99,36 +156,70 @@ public class Order implements OrderSubject {
 
     // ================= GETTERS =================
 
+    /**
+     * Returns the order identifier.
+     * @return the order identifier
+     */
     public int getOrderId() {
         return orderId;
     }
 
+    /**
+     * Returns the customer placing the order.
+     * @return the customer placing the order
+     */
     public Customer getCustomer() {
         return customer;
     }
 
+    /**
+     * Returns the restaurant preparing the order.
+     * @return the restaurant preparing the order
+     */
     public Restaurant getRestaurant() {
         return restaurant;
     }
 
+    /**
+     * Returns an unmodifiable view of the order items.
+     * @return an unmodifiable view of the order items
+     */
     public List<OrderItem> getItems() {
         return Collections.unmodifiableList(items);
     }
 
+    /**
+     * Returns the current order status.
+     * @return the current order status
+     */
     public OrderStatus getStatus() {
         return status;
     }
 
+    /**
+     * Returns the delivery address.
+     * @return the delivery address
+     */
     public String getDeliveryAddress() {
         return deliveryAddress;
     }
 
     // ================= PAYMENT STATUS =================
 
+    /**
+     * Returns the current payment status.
+     * @return the current payment status
+     */
     public PaymentStatus getPaymentStatus() {
         return paymentStatus;
     }
 
+    /**
+     * Updates the payment status.
+     * @param paymentStatus the new payment status
+     * @throws IllegalArgumentException if the payment status is null
+     * @throws IllegalStateException if the order is delivered or cancelled
+     */
     public void setPaymentStatus(PaymentStatus paymentStatus) {
 
         checkOrderModificationAllowed();
@@ -145,7 +236,10 @@ public class Order implements OrderSubject {
     // ================= ORDER STATUS VALIDATION =================
 
     /**
-     * Updates order status after validating the transition.
+     * Validates and applies a status transition, then notifies observers. An unchanged status is ignored.
+     * @param newStatus the requested status
+     * @throws IllegalArgumentException if the status is null
+     * @throws IllegalStateException if the transition is invalid
      */
     public void setStatus(OrderStatus newStatus) {
 
@@ -172,7 +266,10 @@ public class Order implements OrderSubject {
     }
 
     /**
-     * Checks valid order status transitions.
+     * Determines whether the requested lifecycle transition is permitted.
+     * @param current the current status
+     * @param next the requested status
+     * @return true if the transition is permitted; false otherwise
      */
     private boolean isValidTransition(
             OrderStatus current,
@@ -208,7 +305,8 @@ public class Order implements OrderSubject {
     // ================= MODIFICATION VALIDATION =================
 
     /**
-     * Prevents modification of delivered or cancelled orders.
+     * Checks whether the order may be modified.
+     * @throws IllegalStateException if the order is delivered or cancelled
      */
     private void checkOrderModificationAllowed() {
 
@@ -224,7 +322,10 @@ public class Order implements OrderSubject {
     // ================= ORDER ITEMS =================
 
     /**
-     * Adds an item to the order.
+     * Adds a valid item to the order.
+     * @param item the item to add
+     * @throws IllegalArgumentException if the item is null or its quantity is not positive
+     * @throws IllegalStateException if the order is delivered or cancelled
      */
     public void addItem(OrderItem item) {
 
@@ -247,6 +348,9 @@ public class Order implements OrderSubject {
 
     /**
      * Removes an item from the order.
+     * @param item the item to remove
+     * @return true if the item was removed; false otherwise, including null input
+     * @throws IllegalStateException if the order is delivered or cancelled
      */
     public boolean removeItem(OrderItem item) {
 
@@ -260,7 +364,12 @@ public class Order implements OrderSubject {
     }
 
     /**
-     * Updates the quantity of an existing item.
+     * Replaces an existing item with an item of the requested quantity.
+     * @param oldItem the existing item
+     * @param newQuantity the new positive quantity
+     * @return true if the item was updated; false if it was not found
+     * @throws IllegalArgumentException if the item is null or the quantity is not positive
+     * @throws IllegalStateException if the order is delivered or cancelled
      */
     public boolean updateItemQuantity(
             OrderItem oldItem,
@@ -293,7 +402,8 @@ public class Order implements OrderSubject {
     // ================= TOTAL CALCULATIONS =================
 
     /**
-     * Calculates the subtotal of all order items.
+     * Returns the sum of item subtotals, excluding delivery and pricing adjustments.
+     * @return the sum of item subtotals, excluding delivery and pricing adjustments
      */
     public double calculateTotal() {
 
@@ -306,12 +416,17 @@ public class Order implements OrderSubject {
         return total;
     }
 
+    /**
+     * Returns the item subtotal returned by calculateTotal().
+     * @return the item subtotal returned by calculateTotal()
+     */
     public double getTotalAmount() {
         return calculateTotal();
     }
 
     /**
-     * Calculates the total quantity of ordered items.
+     * Returns the sum of all item quantities.
+     * @return the sum of all item quantities
      */
     public int getTotalQuantity() {
 
@@ -326,10 +441,20 @@ public class Order implements OrderSubject {
 
     // ================= DELIVERY PRICING =================
 
+    /**
+     * Returns the delivery distance.
+     * @return the delivery distance
+     */
     public double getDeliveryDistance() {
         return deliveryDistance;
     }
 
+    /**
+     * Updates the delivery distance.
+     * @param deliveryDistance the new delivery distance
+     * @throws IllegalArgumentException if the distance is negative or not finite
+     * @throws IllegalStateException if the order is delivered or cancelled
+     */
     public void setDeliveryDistance(double deliveryDistance) {
 
         checkOrderModificationAllowed();
@@ -345,10 +470,20 @@ public class Order implements OrderSubject {
         this.deliveryDistance = deliveryDistance;
     }
 
+    /**
+     * Returns the delivery fee.
+     * @return the delivery fee
+     */
     public double getDeliveryFee() {
         return deliveryFee;
     }
 
+    /**
+     * Updates the delivery fee.
+     * @param deliveryFee the new delivery fee
+     * @throws IllegalArgumentException if the fee is negative or not finite
+     * @throws IllegalStateException if the order is delivered or cancelled
+     */
     public void setDeliveryFee(double deliveryFee) {
 
         checkOrderModificationAllowed();
@@ -366,10 +501,20 @@ public class Order implements OrderSubject {
 
     // ================= DYNAMIC PRICING =================
 
+    /**
+     * Returns the signed pricing adjustment.
+     * @return the signed pricing adjustment
+     */
     public double getPricingAdjustment() {
         return pricingAdjustment;
     }
 
+    /**
+     * Updates the pricing adjustment.
+     * @param pricingAdjustment the new pricing adjustment
+     * @throws IllegalArgumentException if the adjustment is not finite
+     * @throws IllegalStateException if the order is delivered or cancelled
+     */
     public void setPricingAdjustment(double pricingAdjustment) {
 
         checkOrderModificationAllowed();
@@ -383,10 +528,20 @@ public class Order implements OrderSubject {
         this.pricingAdjustment = pricingAdjustment;
     }
 
+    /**
+     * Returns the pricing type.
+     * @return the pricing type
+     */
     public String getPricingType() {
         return pricingType;
     }
 
+    /**
+     * Updates the pricing type.
+     * @param pricingType the new pricing type
+     * @throws IllegalArgumentException if the type is null or blank
+     * @throws IllegalStateException if the order is delivered or cancelled
+     */
     public void setPricingType(String pricingType) {
 
         checkOrderModificationAllowed();
@@ -403,8 +558,8 @@ public class Order implements OrderSubject {
     }
 
     /**
-     * Calculates final order total including delivery
-     * fees and pricing adjustments.
+     * Returns the subtotal plus delivery fee and pricing adjustment.
+     * @return the subtotal plus delivery fee and pricing adjustment
      */
     public double calculateFinalTotal() {
 
@@ -415,6 +570,10 @@ public class Order implements OrderSubject {
 
     // ================= OBSERVER PATTERN =================
 
+    /**
+     * Registers an observer if it is non-null and not already registered.
+     * @param observer the observer to register
+     */
     @Override
     public void addObserver(OrderObserver observer) {
 
@@ -425,11 +584,18 @@ public class Order implements OrderSubject {
         }
     }
 
+    /**
+     * Unregisters the specified observer if present.
+     * @param observer the observer to remove
+     */
     @Override
     public void removeObserver(OrderObserver observer) {
         observers.remove(observer);
     }
 
+    /**
+     * Notifies registered observers using a snapshot of the observer list.
+     */
     @Override
     public void notifyObservers() {
 
@@ -443,21 +609,23 @@ public class Order implements OrderSubject {
     // ================= ORDER TYPE POLYMORPHISM =================
 
     /**
-     * Returns the order type.
+     * Returns the string Standard for the base order implementation.
+     * @return the string Standard for the base order implementation
      */
     public String getOrderType() {
         return "Standard";
     }
 
     /**
-     * Returns additional delivery fee.
+     * Returns zero for the base order implementation.
+     * @return zero for the base order implementation
      */
     public double getAdditionalDeliveryFee() {
         return 0.0;
     }
 
     /**
-     * Validates order-specific rules.
+     * Validates order-specific rules. The base implementation imposes no additional rules.
      */
     public void validateOrderType() {
         // Standard orders follow normal delivery policies.
