@@ -1,0 +1,10 @@
+@startuml
+
+class Customer
+class Order
+class Restaurant
+
+Customer "1" -- "*" Order
+Restaurant "1" -- "*" Order
+
+@enduml

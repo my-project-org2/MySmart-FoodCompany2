@@ -51,7 +51,7 @@ public class LoginFrame extends Application {
                         "-fx-text-fill: " + TEXT + ";"
         );
 
-        Label subtitle = new Label("Sign in to Midnight Roast");
+        Label subtitle = new Label("Sign in to Smart Food Delivery");
         subtitle.setStyle(
                 "-fx-font-family: 'Serif';" +
                         "-fx-font-size: 13px;" +
@@ -61,7 +61,7 @@ public class LoginFrame extends Application {
         HBox accountTypes = createAccountTypes();
 
         TextField usernameField = new TextField();
-        usernameField.setPromptText("Username");
+        usernameField.setPromptText("Username (optional)");
         usernameField.setPrefHeight(43);
         usernameField.setStyle(fieldStyle());
 
@@ -154,37 +154,30 @@ public class LoginFrame extends Application {
             String email = emailField.getText().trim();
             String password = passwordField.getText();
 
-            if (username.isEmpty() ||
-                    email.isEmpty() ||
+            if (email.isEmpty() ||
                     password.isEmpty()) {
 
                 showMessage(
                         "Missing Information",
-                        "Please enter your username, email and password."
+                        "Please enter your email or phone number and password."
                 );
                 return;
             }
 
-           /* Object account = AuthService.authenticate(selectedAccountType, email, password);
-            if (account == null) {
-                showMessage("Login Failed", "Invalid account or password. Please register first if you do not have an account.");
+            try {
+                if (!AuthService.accountExists(selectedAccountType, email)) {
+                    showMessage("Account not found", "No account was found. Please sign up first.");
+                    return;
+                }
+                if (AuthService.authenticate(selectedAccountType, email, password) == null) {
+                    showMessage("Incorrect password", "The password you entered is incorrect. Please try again.");
+                    passwordField.requestFocus();
+                    return;
+                }
+                currentUsername = AuthService.getDisplayName(selectedAccountType, email);
+            } catch (RuntimeException ex) {
+                showMessage("Storage Error", "Could not read your account. Please check local account storage.");
                 return;
-            }
-*/
-
-            String savedName = AuthService.getDisplayName(
-                    selectedAccountType, email
-            );
-
-            if (savedName == null ||
-                    savedName.trim().isEmpty() ||
-                    savedName.equalsIgnoreCase("Guest")) {
-
-                currentUsername = username;
-
-            } else {
-
-                currentUsername = savedName;
             }
 
             currentEmail = email;
@@ -201,7 +194,7 @@ public class LoginFrame extends Application {
                     Stage managerStage = new Stage();
 
                     managerStage.setTitle(
-                            "Midnight Roast - Manager Dashboard"
+                            "Smart Food Delivery - Manager Dashboard"
                     );
 
                     managerStage.setScene(
@@ -291,7 +284,7 @@ public class LoginFrame extends Application {
                 createAccountRow
         );
 
-        stage.setTitle("Midnight Roast - Login");
+        stage.setTitle("Smart Food Delivery - Login");
         stage.setScene(createAuthScene(form));
         stage.setMinWidth(760);
         stage.setMinHeight(540);
@@ -467,8 +460,21 @@ public class LoginFrame extends Application {
                 showMessage("Password Error", "Password must contain at least 8 characters.");
                 return;
             }
-            if (!AuthService.register(selectedAccountType, fullName, email, password)) {
-                showMessage("Registration Failed", "Invalid identifier or this account already exists. Use an email for Customer/Manager or phone for Delivery Driver.");
+            if (!AuthService.isValidIdentifier(selectedAccountType, email)) {
+                showMessage("Invalid Information", "Use a valid email for Customer/Manager or phone number for Delivery Driver.");
+                return;
+            }
+            try {
+                if (AuthService.accountExists(selectedAccountType, email)) {
+                    showMessage("Account already exists", "Please sign in using your existing account.");
+                    return;
+                }
+                if (!AuthService.register(selectedAccountType, fullName, email, password)) {
+                    showMessage("Registration Failed", "Please check your information and try again.");
+                    return;
+                }
+            } catch (RuntimeException ex) {
+                showMessage("Storage Error", "Your account could not be saved. Please try again.");
                 return;
             }
             showRegistrationSuccess(stage, fullName, email);
@@ -504,7 +510,7 @@ public class LoginFrame extends Application {
                 backButton
         );
 
-        stage.setTitle("Midnight Roast - Create Account");
+        stage.setTitle("Smart Food Delivery - Create Account");
         stage.setScene(createAuthScene(form));
         stage.show();
     }
@@ -562,7 +568,7 @@ public class LoginFrame extends Application {
                         "-fx-text-fill: " + TEXT + ";"
         );
 
-        Label message = new Label("Welcome to Midnight Roast!");
+        Label message = new Label("Welcome to Smart Food Delivery!");
         message.setStyle(
                 "-fx-font-size: 14px;" +
                         "-fx-text-fill: " + MUTED + ";"
@@ -960,12 +966,35 @@ public class LoginFrame extends Application {
 
     private void showMessage(String title, String message) {
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
+        Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
-
+        javafx.stage.Window.getWindows().stream()
+                .filter(w -> w.isShowing() && w.isFocused()).findFirst().ifPresent(alert::initOwner);
+        alert.initStyle(javafx.stage.StageStyle.UNDECORATED);
+        DialogPane pane = alert.getDialogPane();
+        pane.setGraphic(null);
+        pane.setPrefWidth(440);
+        pane.setStyle("-fx-background-color: #fff8f0; -fx-border-color: " + BORDER + "; -fx-padding: 22;");
+        Label brand = new Label("SMART FOOD DELIVERY");
+        brand.setStyle("-fx-text-fill: #806655; -fx-font-weight: bold;");
+        Label icon = new Label("!");
+        icon.setAlignment(Pos.CENTER);
+        icon.setMinSize(46, 46);
+        icon.setStyle("-fx-background-color: #b77932; -fx-background-radius: 50; -fx-text-fill: white; -fx-font-size: 25px; -fx-font-weight: bold;");
+        Label heading = new Label(title);
+        heading.setWrapText(true);
+        heading.setStyle("-fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: " + DARK + ";");
+        HBox top = new HBox(14, icon, heading);
+        top.setAlignment(Pos.CENTER_LEFT);
+        Label body = new Label(message);
+        body.setWrapText(true);
+        body.setMaxWidth(390);
+        body.setStyle("-fx-font-size: 14px; -fx-text-fill: " + TEXT + ";");
+        pane.setContent(new VBox(15, brand, top, new Separator(), body));
+        Button ok = (Button) pane.lookupButton(ButtonType.OK);
+        ok.setStyle(buttonStyle() + "-fx-padding: 10 24;");
         alert.showAndWait();
     }
 
@@ -1055,3 +1084,4 @@ public class LoginFrame extends Application {
     }
 
 }
+

@@ -3,26 +3,48 @@ package pk1.ServiceLayer;
 import pk1.DomainLayer.Customer;
 import pk1.DomainLayer.Driver;
 import pk1.DomainLayer.Manager;
+import pk1.PersistenceLayer.AccountRepository;
+import java.util.*;
+import java.security.*;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Locale;
-
-/** In-memory demo authentication. Accounts reset when the application restarts. */
 public class AuthService {
     private static final Map<String, Customer> customers = new HashMap<>();
     private static final Map<String, Manager> managers = new HashMap<>();
     private static final Map<String, Driver> drivers = new HashMap<>();
     private static final Map<String, String> passwords = new HashMap<>();
     private static final Map<String, String> displayNames = new HashMap<>();
+    private static final AccountRepository repository = new AccountRepository();
+    private static Properties data;
     private static int nextId = 100;
-
-    // مرجع لحفظ السائق الذي سجل دخوله حالياً لربط بياناته حقيقياً
     private static Driver currentLoggedInDriver;
 
-    static {
-        register("Customer", "Noor Shakhsher", "customer@roast.com", "12345");
-        register("Manager", "Admin Manager", "manager@roast.com", "12345");
+    private static void load() {
+        if (data != null) return;
+        Properties stored = repository.load();
+        for (String k : stored.stringPropertyNames()) {
+            if (!k.endsWith(".password")) continue;
+            String accountKey = k.substring(0, k.length() - 9);
+            int split = accountKey.indexOf(':');
+            String type = accountKey.substring(0, split), id = accountKey.substring(split + 1);
+            String name = stored.getProperty(accountKey + ".name");
+            int number = Integer.parseInt(stored.getProperty(accountKey + ".id"));
+            addAccount(type, id, name, number);
+            passwords.put(accountKey, stored.getProperty(k));
+            displayNames.put(accountKey, name);
+            nextId = Math.max(nextId, number + 1);
+        }
+        data = stored;
+    }
+
+    private static void addAccount(String type, String id, String name, int number) {
+        switch (type) {
+            case "Customer": customers.put(id, new Customer(number, name, id, "Nablus")); break;
+            case "Manager": managers.put(id, new Manager(number, name, id)); break;
+            case "Delivery Driver": drivers.put(id, new Driver(number, name, id)); break;
+            default: throw new IllegalArgumentException("Invalid account type");
+        }
     }
 
     private static String normalize(String type, String identifier) {
@@ -30,85 +52,81 @@ public class AuthService {
         String value = identifier.trim();
         return "Delivery Driver".equals(type) ? value : value.toLowerCase(Locale.ROOT);
     }
+    private static String key(String type, String identifier) { return type + ":" + normalize(type, identifier); }
 
-    private static String key(String type, String identifier) {
-        return type + ":" + normalize(type, identifier);
-    }
-
-    public static synchronized boolean register(String type, String name,
-                                                String identifier, String password) {
-        if (type == null || name == null || name.trim().isEmpty() ||
-                password == null || password.isEmpty()) return false;
+    public static boolean isValidIdentifier(String type, String identifier) {
         String id = normalize(type, identifier);
-        if (id.isEmpty()) return false;
-        if ("Delivery Driver".equals(type)) {
-            if (!id.matches("[0-9+ -]{7,20}") || drivers.containsKey(id)) return false;
-            drivers.put(id, new Driver(nextId++, name.trim(), id));
-        } else if ("Customer".equals(type)) {
-            if (!(id.contains("@") && id.substring(id.indexOf("@") + 1).contains(".") && !id.contains(" ")) || customers.containsKey(id)) return false;
-            customers.put(id, new Customer(nextId++, name.trim(), id, "Nablus"));
-        } else if ("Manager".equals(type)) {
-            if (!(id.contains("@") && id.substring(id.indexOf("@") + 1).contains(".") && !id.contains(" ")) || managers.containsKey(id)) return false;
-            managers.put(id, new Manager(nextId++, name.trim(), id));
-        } else return false;
-        passwords.put(key(type, id), password);
-        displayNames.put(key(type, id), name.trim());
-        return true;
+        if ("Delivery Driver".equals(type)) return id.matches("\\+?[0-9][0-9 -]{5,18}[0-9]") && id.replaceAll("\\D", "").length() >= 7;
+        return ("Customer".equals(type) || "Manager".equals(type)) && id.matches("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+");
     }
-
+    public static synchronized boolean accountExists(String type, String identifier) {
+        load(); return passwords.containsKey(key(type, identifier));
+    }
+    private static byte[] derive(String password, byte[] salt) {
+        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 600000, 256);
+        try { return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(); }
+        catch (GeneralSecurityException e) { throw new IllegalStateException("Password hashing unavailable", e); }
+        finally { spec.clearPassword(); }
+    }
+    private static String hash(String password) {
+        byte[] salt = new byte[16]; new SecureRandom().nextBytes(salt);
+        return Base64.getEncoder().encodeToString(salt) + ":" + Base64.getEncoder().encodeToString(derive(password, salt));
+    }
+    private static boolean matches(String password, String encoded) {
+        if (password == null || encoded == null) return false;
+        String[] parts = encoded.split(":", 2);
+        return MessageDigest.isEqual(derive(password, Base64.getDecoder().decode(parts[0])), Base64.getDecoder().decode(parts[1]));
+    }
+    private static void persist(String k, String name, String passwordHash, int number) {
+        Properties updated = new Properties(); updated.putAll(data);
+        updated.setProperty(k + ".name", name);
+        updated.setProperty(k + ".password", passwordHash);
+        updated.setProperty(k + ".id", Integer.toString(number));
+        repository.save(updated); data = updated;
+    }
+    public static synchronized boolean register(String type, String name, String identifier, String password) {
+        if (name == null || name.isBlank() || password == null || password.length() < 8 || !isValidIdentifier(type, identifier)) return false;
+        load(); String id = normalize(type, identifier), k = key(type, id);
+        if (passwords.containsKey(k)) return false;
+        String encoded = hash(password);
+        persist(k, name.trim(), encoded, nextId);
+        addAccount(type, id, name.trim(), nextId++);
+        passwords.put(k, encoded); displayNames.put(k, name.trim()); return true;
+    }
     public static synchronized Object authenticate(String type, String identifier, String password) {
+        currentLoggedInDriver = null;
         if (type == null || password == null) return null;
-        String id = normalize(type, identifier);
-        Object account;
+        load(); String id = normalize(type, identifier);
+        if (!matches(password, passwords.get(key(type, id)))) return null;
         switch (type) {
-            case "Customer": account = customers.get(id); break;
-            case "Manager": account = managers.get(id); break;
-            case "Delivery Driver":
-                account = drivers.get(id);
-                if (account != null && password.equals(passwords.get(key(type, id)))) {
-                    currentLoggedInDriver = (Driver) account; // حفظ السائق الحالي عند تسجيل الدخول الناجح
-                }
-                break;
+            case "Customer": return customers.get(id);
+            case "Manager": return managers.get(id);
+            case "Delivery Driver": currentLoggedInDriver = drivers.get(id); return currentLoggedInDriver;
             default: return null;
         }
-        if (account == null || !password.equals(passwords.get(key(type, id)))) return null;
-        return account;
     }
-
-    public static synchronized Driver getCurrentLoggedInDriver() {
-        return currentLoggedInDriver;
+    public static synchronized Driver getCurrentLoggedInDriver() { return currentLoggedInDriver; }
+    public static synchronized boolean changePassword(String type, String identifier, String oldPassword, String newPassword) {
+        if (type == null || newPassword == null || newPassword.length() < 8) return false;
+        load(); String k = key(type, identifier);
+        if (!matches(oldPassword, passwords.get(k))) return false;
+        String encoded = hash(newPassword);
+        persist(k, displayNames.get(k), encoded, Integer.parseInt(data.getProperty(k + ".id")));
+        passwords.put(k, encoded); return true;
     }
-
-    public static synchronized boolean changePassword(String type, String identifier,
-                                                      String oldPassword, String newPassword) {
-        if (type == null || oldPassword == null || newPassword == null || newPassword.length() < 8)
-            return false;
-        String k = key(type, identifier);
-        if (!oldPassword.equals(passwords.get(k))) return false;
-        passwords.put(k, newPassword);
-        return true;
-    }
-
     public static synchronized String getDisplayName(String type, String identifier) {
-        String name = displayNames.get(key(type, identifier));
-        return name == null ? "Guest" : name;
+        load(); return displayNames.getOrDefault(key(type, identifier), "Guest");
     }
-
     public static synchronized void updateDisplayName(String type, String identifier, String newName) {
-        if (newName != null && !newName.trim().isEmpty() &&
-                passwords.containsKey(key(type, identifier))) {
-            displayNames.put(key(type, identifier), newName.trim());
+        load(); String k = key(type, identifier);
+        if (newName != null && !newName.isBlank() && passwords.containsKey(k)) {
+            persist(k, newName.trim(), passwords.get(k), Integer.parseInt(data.getProperty(k + ".id")));
+            displayNames.put(k, newName.trim());
         }
     }
-
-    // دالة حقيقية لحساب عدد السائقين المتاحين من خريطة الذاكرة الفعلية
     public static synchronized int getAvailableDriversCount() {
-        int count = 0;
-        for (Driver driver : drivers.values()) {
-            if (driver.isAvailable()) {
-                count++;
-            }
-        }
+        load(); int count = 0;
+        for (Driver driver : drivers.values()) if (driver.isAvailable()) count++;
         return count;
     }
 }
