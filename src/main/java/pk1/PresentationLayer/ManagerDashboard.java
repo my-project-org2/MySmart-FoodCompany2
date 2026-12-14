@@ -616,8 +616,6 @@ public class ManagerDashboard {
 
             } catch (Exception ex) {
 
-                ex.printStackTrace();
-
                 showAlert(
                         "Error",
                         "Could not return to Login screen."
