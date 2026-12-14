@@ -14,6 +14,8 @@ import javafx.stage.Stage;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import pk1.ServiceLayer.AuthService;
+import java.util.prefs.Preferences;
+import java.util.prefs.BackingStoreException;
 
 public class LoginFrame extends Application {
 
@@ -141,6 +143,23 @@ public class LoginFrame extends Application {
                         "-fx-font-size: 11px;"
         );
 
+        // Restore only remembered account details, never the password.
+        try {
+            Preferences prefs = Preferences.userNodeForPackage(LoginFrame.class)
+                    .node("rememberMe");
+            if (prefs.getBoolean("enabled", false)) {
+                rememberMe.setSelected(true);
+                usernameField.setText(prefs.get("username", ""));
+                emailField.setText(prefs.get("identifier", ""));
+                String role = prefs.get("role", "Customer");
+                int index = "Manager".equals(role) ? 1
+                        : "Delivery Driver".equals(role) ? 2 : 0;
+                ((ToggleButton) accountTypes.getChildren().get(index)).setSelected(true);
+            }
+        } catch (SecurityException ex) {
+            // Login remains available if preferences cannot be accessed.
+        }
+
         Button signInButton = new Button("Sign In    →");
         signInButton.setMaxWidth(Double.MAX_VALUE);
         signInButton.setPrefHeight(43);
@@ -182,6 +201,24 @@ public class LoginFrame extends Application {
 
             currentEmail = email;
             currentAccountType = selectedAccountType;
+
+            // Save preferences only after successful authentication.
+            try {
+                Preferences prefs = Preferences.userNodeForPackage(LoginFrame.class)
+                        .node("rememberMe");
+                if (rememberMe.isSelected()) {
+                    prefs.putBoolean("enabled", true);
+                    prefs.put("username", currentUsername);
+                    prefs.put("identifier", email);
+                    prefs.put("role", selectedAccountType);
+                } else {
+                    prefs.clear();
+                }
+                prefs.flush();
+            } catch (SecurityException | BackingStoreException | IllegalArgumentException ex) {
+                showMessage("Remember me", "Could not save your login preferences.");
+            }
+
 
             try {
 
@@ -1084,4 +1121,3 @@ public class LoginFrame extends Application {
     }
 
 }
-
